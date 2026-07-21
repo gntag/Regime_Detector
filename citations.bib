@@ -1,0 +1,394 @@
+% citations.bib
+% All references cited in the regime detector research and implementation.
+% Covers: tactical asset allocation, trend following, valuation-based switching,
+% interpretable rule learners, multiple-testing corrections, and financial ML tooling.
+
+% =============================================================================
+% TACTICAL ASSET ALLOCATION & TREND FOLLOWING
+% =============================================================================
+
+@article{faber2007quantitative,
+  title     = {A Quantitative Approach to Tactical Asset Allocation},
+  author    = {Faber, Mebane T.},
+  journal   = {Journal of Wealth Management},
+  volume    = {9},
+  number    = {4},
+  pages     = {69--79},
+  year      = {2007},
+  publisher = {Institutional Investor Journals},
+  note      = {The foundational 10-month SMA timing rule. Equity-like returns
+               with bond-like drawdowns across multiple asset classes.
+               Available at SSRN: https://papers.ssrn.com/sol3/papers.cfm?abstract_id=962461}
+}
+
+@article{hurst2012century,
+  title   = {A Century of Evidence on Trend-Following Investing},
+  author  = {Hurst, Brian and Ooi, Yao Hua and Pedersen, Lasse Heje},
+  journal = {AQR Capital Management Working Paper},
+  year    = {2012},
+  note    = {Time-series momentum delivers positive average returns in every
+             decade studied, with low correlation to traditional assets.
+             URL: https://research.cbs.dk/en/publications/a-century-of-evidence-on-trend-following-investing/}
+}
+
+@article{asness2013value,
+  title   = {Value and Momentum Everywhere},
+  author  = {Asness, Clifford S. and Moskowitz, Tobias J. and Pedersen, Lasse Heje},
+  journal = {Journal of Finance},
+  volume  = {68},
+  number  = {3},
+  pages   = {929--985},
+  year    = {2013}
+}
+
+@article{moskowitz2012time,
+  title   = {Time Series Momentum},
+  author  = {Moskowitz, Tobias J. and Ooi, Yao Hua and Pedersen, Lasse Heje},
+  journal = {Journal of Financial Economics},
+  volume  = {104},
+  number  = {2},
+  pages   = {228--250},
+  year    = {2012}
+}
+
+% =============================================================================
+% VALUATION-BASED STOCK-BOND SWITCHING
+% =============================================================================
+
+@article{asness2003fight,
+  title   = {Fight the Fed Model: The Relationship between Future Returns
+             and Stock and Bond Market Yields},
+  author  = {Asness, Clifford S.},
+  journal = {Journal of Portfolio Management},
+  volume  = {30},
+  number  = {1},
+  pages   = {11--24},
+  year    = {2003}
+}
+
+@article{bekaert1997stocks,
+  title   = {Stock and Bond Returns with Moody's Rating Data},
+  author  = {Bekaert, Geert and Grenadier, Steven R.},
+  year    = {1999},
+  note    = {Bond-equity yield ratio allocation. URL:
+             https://www.researchgate.net/publication/229022648_Dynamic_asset_allocation_between_stocks_and_bonds_using_the_Bond-Equity_Yield_Ratio}
+}
+
+@article{campbell1998valuation,
+  title   = {Valuation Ratios and the Long-Run Stock Market Outlook},
+  author  = {Campbell, John Y. and Shiller, Robert J.},
+  journal = {Journal of Portfolio Management},
+  volume  = {24},
+  number  = {2},
+  pages   = {11--26},
+  year    = {1998}
+}
+
+@article{ilmanen2011expected,
+  title     = {Expected Returns: An Investor's Guide to Harvesting Market Rewards},
+  author    = {Ilmanen, Antti},
+  journal   = {Journal of Portfolio Management},
+  volume    = {34},
+  number    = {3},
+  pages     = {63--75},
+  year      = {2008},
+  note      = {Broad valuation and macro framework for asset allocation.
+               URL: https://www.pm-research.com/content/iijpormgmt/34/3/63}
+}
+
+% =============================================================================
+% RULE MINING — FOUNDATIONAL METHODS
+% =============================================================================
+
+@inproceedings{friedman2008predictive,
+  title     = {Predictive Learning via Rule Ensembles},
+  author    = {Friedman, Jerome H. and Popescu, Bogdan E.},
+  booktitle = {Annals of Applied Statistics},
+  volume    = {2},
+  number    = {3},
+  pages     = {916--954},
+  year      = {2008},
+  note      = {RuleFit algorithm. Tree-derived rules + Lasso selection.
+               ArXiv preprint: https://arxiv.org/abs/0811.1679}
+}
+
+@inproceedings{cohen1995fast,
+  title     = {Fast Effective Rule Induction},
+  author    = {Cohen, William W.},
+  booktitle = {Proceedings of the 12th International Conference on Machine Learning},
+  pages     = {115--123},
+  year      = {1995},
+  note      = {RIPPER algorithm — incremental reduced error pruning for
+               rule induction. URL: https://crystal.uta.edu/~gonzalez/ml/Ripper.pdf}
+}
+
+@article{clark1989cn2,
+  title   = {The CN2 Induction Algorithm},
+  author  = {Clark, Peter and Niblett, Tim},
+  journal = {Machine Learning},
+  volume  = {3},
+  number  = {4},
+  pages   = {261--283},
+  year    = {1989},
+  note    = {URL: https://link.springer.com/article/10.1007/BF00116835}
+}
+
+@article{letham2015interpretable,
+  title   = {Interpretable Classifiers Using Rules and Bayesian Analysis:
+             Building a Better Stroke Prediction Model},
+  author  = {Letham, Benjamin and Rudin, Carla and McCormick, Tyler H. and Madigan, David},
+  journal = {Annals of Applied Statistics},
+  volume  = {9},
+  number  = {3},
+  pages   = {1350--1371},
+  year    = {2015},
+  note    = {Bayesian Rule Lists (BRL). ArXiv: https://arxiv.org/abs/1511.01644}
+}
+
+@inproceedings{yang2017scalable,
+  title     = {Scalable Bayesian Rule Lists},
+  author    = {Yang, Hongyu and Rudin, Carla and Seltzer, Margo},
+  booktitle = {Proceedings of the 34th International Conference on Machine Learning},
+  year      = {2017},
+  note      = {ArXiv: https://arxiv.org/abs/1602.04938}
+}
+
+@inproceedings{ribeiro2018anchors,
+  title     = {Anchors: High-Precision Model-Agnostic Explanations},
+  author    = {Ribeiro, Marco Tulio and Singh, Sameer and Guestrin, Carlos},
+  booktitle = {AAAI Conference on Artificial Intelligence},
+  year      = {2018},
+  note      = {ArXiv: https://arxiv.org/abs/1705.07874}
+}
+
+@inproceedings{ribeiro2016lime,
+  title     = {``Why Should I Trust You?'': Explaining the Predictions of Any Classifier},
+  author    = {Ribeiro, Marco Tulio and Singh, Sameer and Guestrin, Carlos},
+  booktitle = {KDD},
+  year      = {2016},
+  note      = {LIME. ArXiv: https://arxiv.org/abs/1602.04938}
+}
+
+@article{lundberg2017shap,
+  title   = {A Unified Approach to Interpreting Model Predictions},
+  author  = {Lundberg, Scott M. and Lee, Su-In},
+  journal = {Advances in Neural Information Processing Systems},
+  volume  = {30},
+  year    = {2017},
+  note    = {SHAP. GitHub: https://github.com/shap/shap}
+}
+
+@article{dembczynski2010ender,
+  title   = {Ender: A Statistical Framework for Boosting Decision Rules},
+  author  = {Dembczynski, Krzysztof and Kotlowski, Wojciech and Slowinski, Roman},
+  journal = {Data Mining and Knowledge Discovery},
+  volume  = {21},
+  number  = {1},
+  pages   = {52--90},
+  year    = {2010},
+  note    = {URL: https://link.springer.com/article/10.1007/s41060-018-0144-8}
+}
+
+@article{agrawal1994apriori,
+  title   = {Fast Algorithms for Mining Association Rules},
+  author  = {Agrawal, Rakesh and Srikant, Ramakrishnan},
+  journal = {Proceedings of the 20th VLDB Conference},
+  year    = {1994},
+  note    = {Apriori algorithm. URL: https://www.vldb.org/conf/1994/P487.PDF}
+}
+
+@article{deng2019intrees,
+  title   = {Interpreting Tree Ensembles with inTrees},
+  author  = {Deng, Houtao},
+  journal = {Foundations of Data Science},
+  volume  = {1},
+  number  = {2},
+  pages   = {277--311},
+  year    = {2019},
+  note    = {inTrees. Archived CRAN: https://cran.r-project.org/package=inTrees;
+             GitHub: https://github.com/softwaredeng/inTrees}
+}
+
+@article{benard2021sirus,
+  title   = {SIRUS: Stable and Interpretable Rule Sets for Classification},
+  author  = {Benard, Clement and Biau, Gerard and Da Veiga, Sebastien and Scornet, Erwan},
+  journal = {Electronic Journal of Statistics},
+  volume  = {15},
+  number  = {1},
+  pages   = {427--505},
+  year    = {2021},
+  note    = {SIRUS. Archived CRAN: https://cran.r-project.org/package=sirus;
+             GitHub: https://github.com/cran/sirus}
+}
+
+% =============================================================================
+% SYMBOLIC REGRESSION / GENETIC PROGRAMMING
+% =============================================================================
+
+@software{cramer1985gp,
+  title  = {gplearn: Genetic Programming in Python},
+  author = {Stephens, Trevor},
+  note   = {Python symbolic regression via GP.
+            URL: https://gplearn.readthedocs.io/}
+}
+
+@article{cranmer2023pysr,
+  title   = {Interpretable Machine Learning for Science with PySR and SymbolicRegression.jl},
+  author  = {Cranmer, Miles},
+  journal = {arXiv preprint arXiv:2305.01582},
+  year    = {2023},
+  note    = {PySR. URL: https://astroautomata.com/PySR/;
+             ArXiv: https://arxiv.org/abs/2305.01582}
+}
+
+% =============================================================================
+% MULTIPLE TESTING CORRECTIONS
+% =============================================================================
+
+@article{white2000reality,
+  title   = {A Reality Check for Data Snooping},
+  author  = {White, Halbert},
+  journal = {Econometrica},
+  volume  = {68},
+  number  = {5},
+  pages   = {1097--1126},
+  year    = {2000},
+  note    = {White's Reality Check for data snooping in financial research.
+             DOI: https://onlinelibrary.wiley.com/doi/abs/10.1111/1468-0262.00152}
+}
+
+@article{hansen2005test,
+  title   = {A Test for Superior Predictive Ability},
+  author  = {Hansen, Peter R.},
+  journal = {Journal of Business and Economic Statistics},
+  volume  = {23},
+  number  = {4},
+  pages   = {365--380},
+  year    = {2005},
+  note    = {Hansen's SPA (Superior Predictive Ability) test. Supersedes
+             White's Reality Check for composite null hypotheses.}
+}
+
+@article{harvey2016lucky,
+  title   = {... and the Cross-Section of Expected Returns},
+  author  = {Harvey, Campbell R. and Liu, Yan and Zhu, Heqing},
+  journal = {Review of Financial Studies},
+  volume  = {29},
+  number  = {1},
+  pages   = {5--68},
+  year    = {2016},
+  note    = {Higher t-statistic hurdles (>3.0) required for new factor claims
+             given multiple testing in the cross-section of returns.}
+}
+
+@article{bailey2016probability,
+  title   = {The Probability of Backtest Overfitting},
+  author  = {Bailey, David H. and Borwein, Jonathan M. and Lopez de Prado, Marcos
+             and Zhu, Qiji Jim},
+  journal = {Journal of Computational Finance},
+  volume  = {20},
+  number  = {4},
+  pages   = {39--69},
+  year    = {2016},
+  note    = {PBO diagnostic. URL: https://scholarworks.wmich.edu/math_pubs/42/}
+}
+
+% =============================================================================
+% FINANCIAL MACHINE LEARNING INFRASTRUCTURE
+% =============================================================================
+
+@book{lopezdeprado2018advances,
+  title     = {Advances in Financial Machine Learning},
+  author    = {Lopez de Prado, Marcos},
+  publisher = {Wiley},
+  year      = {2018},
+  note      = {Triple-barrier labeling, purged k-fold CV, combinatorial purged
+               CV, meta-labeling. mlfinpy implementation:
+               https://mlfinpy.readthedocs.io/}
+}
+
+@article{bailey2014deflated,
+  title   = {The Deflated Sharpe Ratio: Correcting for Selection Bias,
+             Backtest Overfitting and Non-Normality},
+  author  = {Bailey, David H. and Lopez de Prado, Marcos},
+  journal = {Journal of Portfolio Management},
+  volume  = {40},
+  number  = {5},
+  pages   = {94--107},
+  year    = {2014},
+  note    = {URL: https://joi.pm-research.com/content/19/3/80}
+}
+
+@software{csinva2022imodels,
+  title  = {imodels: A Python Package for Fitting Interpretable Models},
+  author = {Singh, Chandan and Nasseri, Keyan and Tan, Yan Shuo and Tang, Tiffany
+            and Yu, Bin},
+  year   = {2021},
+  note   = {Most convenient Python entry point for RuleFit, BRL, RIPPER, and
+            related interpretable models.
+            GitHub: https://github.com/csinva/imodels;
+            ArXiv: https://arxiv.org/abs/1908.06852}
+}
+
+@software{mlfinlab,
+  title  = {mlfinlab: Financial Machine Learning and Data Science},
+  author = {{Hudson and Thames}},
+  note   = {Combinatorial purged CV implementation.
+            URL: https://mlfinpy.readthedocs.io/;
+            GitHub: https://github.com/hudson-and-thames/mlfinlab}
+}
+
+% =============================================================================
+% DATA SOURCES
+% =============================================================================
+
+@misc{fred_data,
+  title  = {Federal Reserve Economic Data (FRED)},
+  author = {{Federal Reserve Bank of St. Louis}},
+  note   = {Primary source for CPI, unemployment, Fed funds rate, Treasury
+            yields, BAA/AAA yields. URL: https://fred.stlouisfed.org/}
+}
+
+@misc{alfred_data,
+  title  = {ALFRED: Archival Federal Reserve Economic Data},
+  author = {{Federal Reserve Bank of St. Louis}},
+  note   = {Real-time data vintages for point-in-time macro backtesting.
+            URL: https://alfred.stlouisfed.org/}
+}
+
+@misc{shiller_data,
+  title  = {Online Data: Robert Shiller},
+  author = {Shiller, Robert J.},
+  note   = {Long-run S&P 500, CAPE, dividend yield, and CPI data.
+            URL: http://www.econ.yale.edu/~shiller/data.htm}
+}
+
+@misc{fred_md,
+  title  = {FRED-MD: A Monthly Database for Macroeconomic Research},
+  author = {McCracken, Michael W. and Ng, Serena},
+  year   = {2016},
+  note   = {URL: https://econpapers.repec.org/RePEc:taf:jnlbes:v:34:y:2016:i:4:p:574-589}
+}
+
+@misc{ecb_data_portal,
+  title  = {ECB Data Portal},
+  author = {{European Central Bank}},
+  note   = {Euro Area benchmark bond yields (2Y, 10Y) and yield curve
+            parameters (Svensson). URL: https://data.ecb.europa.eu/}
+}
+
+% =============================================================================
+% BACKTESTING FRAMEWORKS
+% =============================================================================
+
+@software{vectorbt,
+  title  = {vectorbt: Supercharged Backtesting and Technical Analysis},
+  author = {Tavlaridis, Oleg},
+  note   = {Python backtesting. URL: https://vectorbt.dev/}
+}
+
+@software{backtrader,
+  title  = {backtrader: Python Backtesting Library for Trading Strategies},
+  author = {{backtrader contributors}},
+  note   = {URL: https://www.backtrader.com/}
+}
