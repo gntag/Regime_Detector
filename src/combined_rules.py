@@ -1,7 +1,10 @@
 """
 Three-rule ensemble: Faber TAA + 5y macro rule + 10y CAPE rule.
 
-Three proven rules are combined. Each captures a distinct regime type:
+Three rules are combined. Rules 2 and 3 were picked as the best of the annual
+search on this same data, so their results are not independent evidence. The
+5y and 10y returns leave out stock dividends and bond price changes (README).
+Each rule captures a distinct regime type:
 
   Rule 1 — Faber (technical/momentum)
     Fires when SPX < 10-month SMA.

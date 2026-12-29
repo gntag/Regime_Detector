@@ -4,14 +4,21 @@
 > Covers the research foundation, data, methodology, all empirical results, key
 > findings, rejected approaches, current signal state, and open questions.
 
+> **Correction, December 2026.** No rule in this project passes the multiple-testing
+> correction, so nothing below is reliable evidence that switching beats holding stocks.
+> The 5y and 10y returns also leave out stock dividends and assume that bonds earn their
+> starting yield, with no price falls, downgrades or defaults in a crisis. Both flatter
+> bonds or hide their risk. See [Results in the README](README.md#results) for the size of
+> each effect. The results below are kept as they were first recorded.
+
 ---
 
 ## 1. Project Overview
 
 **Goal:** Build a transparent, rule-based regime-switching model that allocates
 between US equities (SPY) and BAA corporate bonds based on macro and technical
-signals, producing a higher real return than buy-and-hold equities over 5- and
-10-year holding periods.
+signals, and test whether it earns a higher real return than buy-and-hold equities
+over 5- and 10-year holding periods.
 
 **Approach:** Exhaustive search over simple percentile-threshold rules using annual
 macro and valuation features, evaluated in a purged walk-forward framework. The
@@ -54,7 +61,7 @@ Excess-Return Trading Strategies.docx`).
 - Use purged walk-forward for overlapping labels; never IID k-fold.
 - Tune thresholds only on the training window.
 - Apply multiple-testing corrections before acting on sweep rankings.
-  **This has NOT yet been done — the rule ranking is subject to data-snooping risk.**
+  Done since, see section 11. No rule passes.
 
 ---
 
@@ -83,8 +90,8 @@ Built by `src/build_annual_data.py` from `all_data.xlsx`.
 | `dgs1` | 1-year Treasury yield (%) |
 | `baa` | Moody's BAA corporate bond yield (%) |
 | `fedfunds` | Federal funds rate (%) |
-| `spx_real_5y/10y` | Annualised real SPX return over next 5/10 years (pp/yr) |
-| `baa_real_5y/10y` | Annualised real BAA return over next 5/10 years (pp/yr) |
+| `spx_real_5y/10y` | Annualised real SPX price return over next 5/10 years, without dividends (pp/yr) |
+| `baa_real_5y/10y` | Real BAA starting yield over next 5/10 years, without price changes or defaults (pp/yr) |
 | `dgs10_real_5y/10y` | Annualised real DGS10 return over 5/10 years |
 | `dgs1_real_5y/10y` | Annualised real DGS1 return over 5/10 years |
 | `aaa_real_5y/10y` | Annualised real AAA return over 5/10 years |
@@ -159,7 +166,7 @@ it a *confirming signal* in the ensemble rather than a standalone allocator.
 
 ### 5.4 Three-rule ensemble (`src/combined_rules.py`)
 
-The primary model. Three proven rules, each targeting BAA as the alternative asset:
+The primary model. Three rules, each targeting BAA as the alternative asset:
 
 | # | Name | Conditions | Signal type |
 |---|---|---|---|
@@ -272,17 +279,16 @@ Signal firing counts: Faber 10/34 (5y), Macro 4/34, CAPE 15/34.
 | All 3 fire | 2 |
 | None fire | 12 |
 
-### 6.5 Why Majority is the practical sweet spot
+### 6.5 Comparing the voting schemes
 
 - **OR** fires too often (21/34 folds at 5y), catching many folds where SPY wins.
   Precision collapses.
 - **AND** fires only twice, leaving most opportunities on the table.
-- **Majority (2+)** balances this: 6 switches at 5y with 83% precision, 5 switches
-  at 10y with 80% precision. The three rules are partially uncorrelated (technical
-  vs macro vs valuation), so requiring 2 to agree filters noise without demanding
-  unanimity.
-- Majority improves on any individual rule at 10y (+1.52pp vs next-best +1.23pp),
-  demonstrating genuine ensemble value at the longer horizon.
+- **Majority (2+)** lies between them: 6 switches at 5y with 83% precision, 5 switches
+  at 10y with 80% precision.
+- At 10y Majority earned +1.52 pp/yr with 80% precision, versus +1.76 and 87.5% for CAPE
+  alone. Neither predictive reliability nor a benefit from combining signals has been
+  established.
 
 ---
 
@@ -301,7 +307,7 @@ Data last available: SPX May 2026, CPI March 2026, Unemployment April 2026.
 | **Rule 3 — CAPE overvaluation (both)** | — | both conditions | **FIRES** |
 | **n_firing** | 1 of 3 | — | Rule 3 only |
 
-### Ensemble recommendation by strategy
+### What each strategy's rule would hold (not a recommendation)
 
 | Strategy | Current allocation |
 |---|---|
@@ -313,16 +319,16 @@ Data last available: SPX May 2026, CPI March 2026, Unemployment April 2026.
 | Rule 2 only — Macro | **HOLD SPY** |
 | Rule 1 only — Faber | **HOLD SPY** |
 
-### Summary by investment horizon
+### Summary by horizon (what the rules say, not investment advice)
 
-- **5-year investors:** Hold SPY. The best 5y rule (Goldilocks macro) does not
+- **5-year rule:** Holds SPY. The best 5y rule (Goldilocks macro) does not
   fire — CPI at 3.29% is nearly double the Q20 threshold of 1.68%.
 
-- **10-year investors (CAPE rule or OR strategy):** Switch to BAA. CAPE at 41.8
+- **10-year CAPE rule or OR strategy:** Holds BAA. CAPE at 41.8
   (historically extreme) combined with tight labor market fires the top 10y rule.
   All CAPE threshold variants (Q60/Q70/Q80) fire simultaneously.
 
-- **Conservative ensemble (Majority):** Hold SPY until a second rule confirms.
+- **Majority ensemble:** Holds SPY until a second rule confirms.
   Currently only CAPE fires — no technical or macro confirmation.
 
 **Caveat:** CPI for April–May 2026 is missing from the dataset. If inflation has
@@ -343,29 +349,28 @@ dropped substantially, the 5y picture could shift.
 
 3. **Faber's edge is risk-adjusted, not return-based.** At monthly frequency:
    Sharpe 0.78 vs 0.54, max DD -23.7% vs -52.6%. At 5y/10y forward returns: adds
-   no excess. It works as a confirming signal in the ensemble.
+   no excess. Whether it helps as a confirming signal has not been established.
 
-4. **The Goldilocks rule fires rarely but perfectly.** Four switches in 34+ years;
-   all four profitable by >1pp/yr. Economically meaningful but statistically thin
-   — multiple-testing correction is essential before acting on this.
+4. **The Goldilocks rule fires rarely.** Four switches in 34+ years, all four ahead by
+   >1pp/yr. Four cases are too few to support a conclusion, and no rule passes the
+   multiple-testing correction.
 
-5. **High CAPE is the most consistent 10y predictor.** The CAPE >Q60 + low
+5. **High CAPE gave the best annual 10y result.** The CAPE >Q60 + low
    unemployment rule fires 8 times in 24 folds with 87.5% precision and +1.76pp
    excess. Multiple CAPE threshold variants (Q60/Q70/Q80) produce identical results
-   — the underlying regime, not the precise cutoff, drives the result.
+   because they switch in the same folds. Eight switches do not establish that the signal
+   is reliable.
 
-6. **Majority voting improves on individual rules at 10y.** Combining all three
-   signals via 2-of-3 agreement produces +1.52pp at 10y vs the best individual
-   rule at +1.76pp, but with higher consistency (80% precision vs 87.5%) and far
-   fewer switches (5 vs 8). The ensemble captures cross-rule correlation.
+6. **Majority voting did not improve on the best single rule at 10y.** It earned +1.52pp
+   with 80% precision, versus +1.76pp and 87.5% for the CAPE rule alone.
 
 7. **Confidence scaling adds no value.** The macro rule fires rarely but very
    strongly — there is no gradient to scale. Binary all-or-nothing outperforms
    continuous allocation.
 
-8. **Data snooping is the primary unresolved risk.** 17,664 rules tested with no
-   multiple-testing correction. The best rules may be partly data-mined. White's
-   Reality Check or Hansen's SPA is required before publishing these results.
+8. **Data snooping is the primary risk.** White's Reality Check, Hansen's SPA and the
+   Holm correction have since been run. No rule passes, so the best rules may be
+   products of the search.
 
 ---
 
@@ -413,7 +418,7 @@ src/
   multiple_testing.py       White's Reality Check + Hansen SPA global test.
                              Per-rule bootstrap p-values with Holm correction.
                              Accepts any fold matrix .npz (annual or monthly).
-  monthly_rule_sweep.py     Same 17,664-rule sweep run on monthly observations
+  monthly_rule_sweep.py     501,504-rule sweep run on monthly observations
                              (~756 rows). Supports 1y, 5y, 10y horizons.
                              1y returns computed from SPX price + CPI level.
                              5y/10y use pre-computed columns from all_data.xlsx.
@@ -479,8 +484,9 @@ python src/multiple_testing.py --fold-matrix-path results/monthly_fold_excess_ma
 1. **Multiple-testing correction. DONE.**
    `src/multiple_testing.py` implements White's Reality Check and Hansen's SPA test.
    Annual results (34/24 folds): 5y RC p=0.89 (no global significance),
-   10y RC p=0.30 / SPA p=0.10. This confirms that with annual data alone the sweep
-   is underpowered — consistent with only 34 folds vs 17,664 rules tested.
+   10y RC p=0.30 / SPA p=0.10. The limited number of overlapping annual
+   observations may restrict statistical power. The results do not establish why the tests
+   failed to reject the null.
    Monthly results (630/510 folds) provide more power; see reports in results/.
 
 2. **Transaction costs. DONE.**
@@ -491,26 +497,28 @@ python src/multiple_testing.py --fold-matrix-path results/monthly_fold_excess_ma
 3. **Bootstrap CIs. DONE.**
    `combined_rules.py` now reports 95% bootstrap CI (`ci_95`) and one-sided
    bootstrap p-value (`p_boot`) for each strategy. Key results:
-   - 10y CAPE rule: CI [0.52, 3.16], p=0.009. Statistically credible.
-   - 5y Macro rule: CI [0.21, 2.17], p=0.031. Credible but only 4 switches.
-   - 5y Majority: CI [-0.24, 2.21], p=0.060. Marginally significant.
+   - 10y CAPE rule: CI [0.55, 3.15], p=0.008 before any correction for the search that picked the rule.
+   - 5y Macro rule: CI [0.21, 2.24], p=0.030 before correction, with only 4 switches.
+   - 5y Majority: CI [-0.12, 2.11], p=0.062 before correction.
 
 4. **Monthly frequency rule sweep. DONE.**
-   `src/monthly_rule_sweep.py` runs the 17,664-rule sweep on monthly data with
-   1y, 5y, 10y horizons (726/630/510 OOS folds).
+   `src/monthly_rule_sweep.py` evaluates 501,504 candidate rules per horizon on monthly
+   data (1y, 5y, 10y; 726/630/510 OOS folds), retaining 300,264 to 362,148 for multiple
+   testing after the minimum-switch filter.
    **New 1y finding:** Best rule = BAA when yield curve slope > Q70 AND slope
    deviation > Q60 (+1.27 pp/yr, 224/726 switches = 31%).
    **New 5y finding:** Best rule = BAA when BAA yield > Q60 (+1.43 pp/yr, 276/630).
+   All 276 are consecutive months, September 1968 to August 1991, so this is one bet.
    **10y monthly confirmation:** Low unemployment still dominates — lag1_unrate < Q20
    gives +0.90pp, 95% precision (82/510 switches).
 
    **Monthly multiple testing (block bootstrap, B=2000):**
-   - 1y (block_size=12): RC p=0.845, SPA p=0.486. Best rule p_raw=0.042. Holm = 1.0.
-   - 5y (block_size=60): RC p=0.493, SPA p=0.263. Best rule p_raw=0.036. Holm = 1.0.
-   - 10y (block_size=120): RC p=0.627, SPA p=0.266. Best rule p_raw=0.075. Holm = 1.0.
+   - 1y (block_size=12): RC p=0.860, SPA p=0.506. Best rule p_raw=0.043. Holm = 1.0.
+   - 5y (block_size=60): RC p=0.496, SPA p=0.263. Best rule p_raw=0.036. Holm = 1.0.
+   - 10y (block_size=120): RC p=0.630, SPA p=0.266. Best rule p_raw=0.075. Holm = 1.0.
    No rule survives Holm correction. Block bootstrap accounts for label autocorrelation
    (effective ~10–20 independent periods after blocking). Top rules have p_raw 0.03–0.08,
-   which is promising but not conclusive.
+   which is no evidence of skill after a search of this size.
 
 ### Remaining high priority
 
