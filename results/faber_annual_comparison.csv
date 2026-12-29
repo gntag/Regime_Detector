@@ -1,0 +1,9 @@
+horizon,strategy,bond_leg,n_oos,switch_count,switch_rate,mean_excess_vs_spx,median_excess_vs_spx,mean_spx_return,mean_selected_return
+5y,Faber TAA -> BAA when out,baa,34,10,0.2941,-0.7048,0.0,8.1217,7.417
+5y,Faber TAA -> AAA when out,aaa,34,10,0.2941,-1.2536,0.0,8.1217,6.8681
+5y,Faber TAA -> DGS10 when out,dgs10,34,10,0.2941,-1.909,0.0,8.1217,6.2127
+5y,Faber TAA -> DGS1 when out,dgs1,34,10,0.2941,-2.6017,0.0,8.1217,5.5201
+10y,Faber TAA -> BAA when out,baa,24,7,0.2917,-0.5196,0.0,6.2967,5.777
+10y,Faber TAA -> AAA when out,aaa,24,7,0.2917,-0.9609,0.0,6.2967,5.3358
+10y,Faber TAA -> DGS10 when out,dgs10,24,7,0.2917,-1.56,0.0,6.2967,4.7367
+10y,Faber TAA -> DGS1 when out,dgs1,24,7,0.2917,-2.1516,0.0,6.2967,4.1451

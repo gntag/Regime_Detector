@@ -1,0 +1,4 @@
+strategy,start,end,n_months,cagr_pct,vol_ann_pct,sharpe,max_dd_pct,turnover_monthly
+Faber TAA (SPY / DGS1),1962-11-30,2026-05-31,763,10.573,10.696,0.988,-23.487,0.125
+Buy-and-hold SPY,1962-11-30,2026-05-31,763,10.967,14.896,0.736,-50.957,0.0
+Buy-and-hold DGS1,1962-11-30,2026-05-31,763,4.985,1.934,2.578,-2.739,0.0

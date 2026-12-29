@@ -2,19 +2,11 @@
 Monthly-frequency rule sweep.
 
 Runs the same exhaustive rule search as annual_rule_deep_dive.py but on
-monthly observations (~756 rows vs ~63 annual rows), giving substantially
-more OOS folds and better statistical power.
+monthly observations (773 rows vs 65 annual snapshots). There are more OOS
+folds, but their returns overlap, which limits statistical power.
 
-Three forward-return horizons are supported:
-  1y  — computed from monthly SPX price + CPI level (most independent folds)
-  5y  — pre-computed columns already in all_data.xlsx
-  10y — pre-computed columns already in all_data.xlsx
-
-For the 1-year return, total bond return is approximated as:
-  BAA total return ≈ coupon_yield + (-duration × Δyield)   [annual, nominal]
-  Real return = nominal - realized CPI inflation over the same year
-
-Durations used: BAA/AAA ≈ 7y, DGS10 ≈ 8y, DGS1 ≈ 1y.
+Forward returns over 1, 5 and 10 years are total returns after inflation, with
+dividends for stocks and price changes for bonds (forward_returns.py).
 
 Walk-forward purging:
   label_end(t) = t + H months
@@ -46,6 +38,7 @@ from rule_data_utils import (
     SWITCH_THRESHOLD,
     CORE_FEATURES,
     MACRO_LAG_FEATURES,
+    label_ends,
     load_monthly_data,
     walk_forward_folds,
     write_excel,
@@ -58,10 +51,6 @@ ALT_ASSETS = ["baa", "aaa", "dgs10", "dgs1"]
 HIGH_QUANTILES = [0.60, 0.70, 0.80]
 LOW_QUANTILES  = [0.20, 0.30, 0.40]
 MIN_RANK_SWITCHES = 6      # higher threshold than annual because more folds exist
-
-# Bond durations for 1y return approximation
-DURATION = {"baa": 7.0, "aaa": 7.0, "dgs10": 8.0, "dgs1": 1.0}
-DIV_YIELD = 0.02           # constant SPX dividend yield approximation
 
 
 # ---------------------------------------------------------------------------
@@ -87,44 +76,6 @@ def make_monthly_features(df: pd.DataFrame) -> pd.DataFrame:
         parts.append(available.rename(fname))
         parts.append((available - prior_avg).rename(f"{fname}_minus_prev5avg"))
     return pd.concat(parts, axis=1)
-
-
-# ---------------------------------------------------------------------------
-# Forward-return computation (1y only; 5y/10y already exist in the data)
-# ---------------------------------------------------------------------------
-
-def add_1y_forward_returns(df: pd.DataFrame) -> pd.DataFrame:
-    """
-    Append annualised real 1-year forward return columns for SPX and all
-    alternative assets.  Column names: spx_real_1y, baa_real_1y, etc.
-
-    Requires: spx, cpi (price level), baa, aaa, dgs10, dgs1 columns.
-    """
-    df = df.copy()
-    required = {"spx", "cpi", "baa", "aaa", "dgs10", "dgs1"}
-    missing = required - set(df.columns)
-    if missing:
-        raise ValueError(f"Cannot compute 1y returns — missing columns: {missing}")
-
-    # Realised 1-year inflation from CPI level
-    inflation_1y = df["cpi"].shift(-12) / df["cpi"] - 1
-
-    # SPX: price return + constant dividend yield, deflated by CPI
-    spx_price_1y = df["spx"].shift(-12) / df["spx"] - 1
-    df["spx_real_1y"] = ((spx_price_1y + DIV_YIELD) - inflation_1y) * 100
-
-    # Bond assets: coupon - duration × yield change, deflated
-    for asset in ALT_ASSETS:
-        if asset not in df.columns:
-            continue
-        dur  = DURATION[asset]
-        yield_col = df[asset] / 100
-        coupon     = yield_col                                        # annual coupon
-        price_chg  = -dur * (df[asset].shift(-12) - df[asset]) / 100 # capital gain
-        nominal_1y = coupon + price_chg
-        df[f"{asset}_real_1y"] = (nominal_1y - inflation_1y) * 100
-
-    return df
 
 
 # ---------------------------------------------------------------------------
@@ -196,7 +147,7 @@ def build_monthly_excess_matrix(
     ]
     available = [c for c in target_cols if c in monthly_df.columns]
     target = monthly_df[available].dropna().copy()
-    target["label_end"] = target.index + pd.DateOffset(months=12 * years)
+    target["label_end"] = label_ends(target.index, years)
     X = features.reindex(target.index)
 
     folds = walk_forward_folds(X.index, target["label_end"], MIN_TRAIN_OBS)
@@ -277,7 +228,7 @@ def evaluate_horizon_rules(
         raise ValueError(f"Missing forward-return column: {spx_col}")
 
     target = monthly_df[available].dropna().copy()
-    target["label_end"] = target.index + pd.DateOffset(months=12 * years)
+    target["label_end"] = label_ends(target.index, years)
     X = features.reindex(target.index)
 
     folds = walk_forward_folds(X.index, target["label_end"], MIN_TRAIN_OBS)
@@ -448,10 +399,6 @@ def main() -> None:
 
     print("Loading monthly data …")
     monthly_df = load_monthly_data(args.monthly_data)
-
-    # Add 1y forward returns if requested
-    if 1 in args.horizons:
-        monthly_df = add_1y_forward_returns(monthly_df)
 
     print("Building monthly features (60-month rolling window) …")
     features = make_monthly_features(monthly_df)

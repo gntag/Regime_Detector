@@ -1,10 +1,11 @@
 """
 Build an annual version of all_data.xlsx.
 
-The output keeps the same sheet name, column order, and headers as the monthly
-workbook. Each annual row is the last available monthly observation for that
+The output keeps the sheet name and the columns of the monthly workbook, without
+the unused best_real_* columns. Each annual row is the last available monthly observation for that
 calendar year, usually December and May for the partial 2026 row currently in
-the workbook.
+the workbook. The 5y and 10y return columns are replaced by total returns
+computed from the monthly series (forward_returns.py).
 
 Run from the repository root:
     python src/build_annual_data.py
@@ -16,6 +17,8 @@ import argparse
 from pathlib import Path
 
 import pandas as pd
+
+from forward_returns import add_forward_returns
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -31,8 +34,10 @@ def build_annual_data(input_path: Path, output_path: Path) -> pd.DataFrame:
     if missing:
         raise ValueError(f"Missing required columns: {sorted(missing)}")
 
+    df = df.sort_values(["Year", "Month"]).drop(columns=["best_real_5y", "best_real_10y"], errors="ignore")
+    df = add_forward_returns(df, horizons=(5, 10))
     annual = (
-        df.sort_values(["Year", "Month"])
+        df
         .groupby("Year", as_index=False, sort=True)
         .tail(1)
         .reset_index(drop=True)

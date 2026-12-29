@@ -1,24 +1,23 @@
 """
 Three-rule ensemble: Faber TAA + 5y macro rule + 10y CAPE rule.
 
-Three rules are combined. Rules 2 and 3 were picked as the best of the annual
-search on this same data, so their results are not independent evidence. The
-5y and 10y returns leave out stock dividends and bond price changes (README).
+Three rules are combined. Rules 2 and 3 were picked from the annual search on
+this same data, so their results are not independent evidence.
 Each rule captures a distinct regime type:
 
   Rule 1 — Faber (technical/momentum)
     Fires when SPX < 10-month SMA.
     Signals market downtrend; reduces drawdown.
 
-  Rule 2 — Goldilocks macro (best 5y rule)
+  Rule 2 — Goldilocks macro (best annual 5y rule)
     Fires when lag1_cpi_yoy < Q20 AND lag1_unrate < Q20.
-    Low inflation + low unemployment -> BAA beats SPY over 5 years.
-    Historically: +1.08pp excess, 100% precision, 4 OOS switches.
+    Idea: low inflation + low unemployment -> BAA beats SPY over 5 years.
+    Out of sample: +1.13pp excess at 5y, 4 switches in 34 folds.
 
-  Rule 3 — CAPE overvaluation (best 10y rule)
+  Rule 3 — CAPE overvaluation (tied for third among annual 10y rules)
     Fires when cape > Q60 AND lag1_unrate < Q40.
-    High valuation + tight labour market -> BAA beats SPY over 10 years.
-    Historically: +1.76pp excess, 87.5% precision, 8 OOS switches.
+    Idea: high valuation + tight labour market -> BAA beats SPY over 10 years.
+    Out of sample: +1.23pp excess at 10y, 8 switches in 24 folds.
 
 All three switch to BAA corporate bonds as the alternative asset.
 
@@ -31,7 +30,7 @@ Allocation strategies evaluated:
   any_fires    : 100% BAA when ANY rule fires (OR).
   majority     : 100% BAA when 2 or more rules fire.
   all_fire     : 100% BAA when ALL 3 rules fire (AND).
-  count_scaled : n_firing / 3 BAA weight (0%, 33%, 67%, 100%).
+  count_scaled : n_firing / 3 initial BAA weight (0%, 33%, 67%, 100%), then buy and hold.
 
 Macro thresholds (Rules 2 and 3) are re-estimated inside each purged
 walk-forward fold from the training window — no look-ahead.
@@ -58,6 +57,7 @@ from rule_data_utils import (
     SWITCH_THRESHOLD,
     SHEET_NAME,
     horizon_config,
+    label_ends,
     load_annual_data,
     make_features,
     walk_forward_folds,
@@ -108,7 +108,7 @@ PERCENTILE_RULES: list[PercentileRule] = [
     ),
     PercentileRule(
         name=RULE_CAPE_NAME,
-        display="Rule 3: High CAPE + Low Unemployment (best 10y)",
+        display="Rule 3: High CAPE + Low Unemployment (tied for third at 10y)",
         conditions=(
             Condition("cape",        "high", 0.60),
             Condition("lag1_unrate", "low",  0.40),
@@ -239,7 +239,7 @@ def evaluate_all_folds(
     asset_col = f"{ALT_ASSET}_real_{years}y"
 
     target = annual_df[[config.spx_return_col, asset_col]].dropna().copy()
-    target["label_end"] = target.index + pd.DateOffset(years=years)
+    target["label_end"] = label_ends(target.index, years)
     X = features.reindex(target.index)
 
     folds = walk_forward_folds(X.index, target["label_end"], MIN_TRAIN_OBS)
@@ -314,6 +314,12 @@ STRATEGIES: list[tuple[str, str]] = [
 ]
 
 
+def portfolio_returns(stocks: np.ndarray, bonds: np.ndarray, weights: np.ndarray, years: int) -> np.ndarray:
+    """Annualised percent return of a buy-and-hold mix with the given initial bond weights."""
+    growth = (1 - weights) * (1 + stocks / 100) ** years + weights * (1 + bonds / 100) ** years
+    return (growth ** (1 / years) - 1) * 100
+
+
 def strategy_metrics(
     df: pd.DataFrame,
     weight_col: str,
@@ -322,8 +328,9 @@ def strategy_metrics(
     n_bootstrap: int = 1000,
 ) -> dict:
     weights  = np.zeros(len(df)) if label == "Always SPY" else df[weight_col].to_numpy(dtype=float)
-    selected = df["spx_return"].to_numpy() + weights * df["baa_excess"].to_numpy()
-    excess   = selected - df["spx_return"].to_numpy()
+    stocks   = df["spx_return"].to_numpy()
+    selected = portfolio_returns(stocks, df["baa_return"].to_numpy(), weights, years)
+    excess   = np.round(selected - stocks, 10) + 0.0   # no floating-point noise where nothing switched
 
     n            = len(df)
     switch_count = int((weights > 0).sum())
@@ -340,7 +347,7 @@ def strategy_metrics(
 
     # Bootstrap CI and p-value on mean_excess (uses i.i.d. resample — annual data)
     ci_lower, ci_upper, p_boot = block_bootstrap_ci(
-        excess, n_bootstrap=n_bootstrap, rng_seed=hash(label) & 0xFFFFFFFF
+        excess, n_bootstrap=n_bootstrap
     )
 
     return {
@@ -357,11 +364,11 @@ def strategy_metrics(
         "median_excess":       round(float(np.median(excess)), 4),
         "info_ratio":          round(info_ratio, 3) if not np.isnan(info_ratio) else np.nan,
         "hit_rate":            (
-            round(float((df["baa_excess"].to_numpy()[active] > 0).mean()), 3)
+            round(float((excess[active] > 0).mean()), 3)
             if switch_count else 0.0
         ),
         "precision_beat_1pp":  (
-            round(float((df["baa_excess"].to_numpy()[active] > SWITCH_THRESHOLD).mean()), 3)
+            round(float((excess[active] > SWITCH_THRESHOLD).mean()), 3)
             if switch_count else 0.0
         ),
         "recall_opportunity":  (

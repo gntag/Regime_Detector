@@ -1,0 +1,3 @@
+test,n_rules,n_folds,n_bootstrap,block_size,test_statistic,p_value,best_mean_excess
+White RC,300264,510,2000,120,14.089432,0.927,0.6239
+Hansen SPA,300264,510,2000,120,14.089432,0.2685,0.6239

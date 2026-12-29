@@ -10,24 +10,32 @@ The idea is simple: hold SPY by default and switch to BAA when a rule fires. The
 
 **No rule passes the multiple-testing correction.** The search gives no reliable evidence that switching to bonds beats holding stocks. The best rule at each horizon is shown below because it won the search, and winning a search this large is expected even when no rule works.
 
-| Horizon | Best rule (all switch to BAA) | Excess as published | Excess with dividends and bond prices | Published returns: raw p | Published returns: Holm-adjusted p |
-|---------|------|------|------|------|------|
-| 1y | Steep yield curve, steeper than its 5y average | +1.27 pp/yr | +1.49 pp/yr | 0.043 | 1.0 |
-| 5y | BAA yield above its 60th percentile | +1.43 pp/yr | +0.82 pp/yr | 0.036 | 1.0 |
-| 10y | Unemployment below its 20th percentile | +0.90 pp/yr | +0.62 pp/yr | 0.075 | 1.0 |
+| Horizon | Best rule (all switch to BAA) | Mean excess | Periods in bonds | Raw p | Holm-adjusted p |
+|---|---|---|---|---|---|
+| 1y | Yield curve slope above Q70 and its deviation above Q60 | +1.07 pp/yr | 224 of 726 months, spread over 1970 to 2013 | 0.069 | 1.0 |
+| 5y | CAPE deviation above Q80, 10y yield deviation below Q40 and lagged unemployment below Q30 | +0.48 pp/yr | 35 of 630 months, all between 1996 and 2000 | 0.111 | 1.0 |
+| 10y | Lagged inflation below Q40 and lagged unemployment below Q20 | +0.62 pp/yr | 61 of 510 months, in 1997 to 2001 and 2006 to 2007 | 0.146 | 1.0 |
 
-**Excess** is the annualised mean excess over buy-and-hold SPY across all out-of-sample folds.
+**Q70** is the 70th percentile of the training data, and a **deviation** is the difference from the prior five-year average.
+**Mean excess** is the annualised real return above buy-and-hold SPY, averaged over all out-of-sample folds.
 **Raw p** ignores that the rule was picked from hundreds of thousands, so it cannot be read as evidence of a real signal.
 
-The tests of the whole search agree. White's Reality Check gives p = 0.86, 0.50 and 0.63 for the 1, 5 and 10 year horizons, and Hansen's SPA gives 0.51, 0.26 and 0.27. With so few independent 5 and 10 year periods the tests have little power, so this does not prove that every rule is worthless either.
+| Test of the whole search | 1y | 5y | 10y |
+|---|---|---|---|
+| White's Reality Check, p | 0.95 | 0.99 | 0.93 |
+| Hansen's SPA, p | 0.60 | 0.69 | 0.27 |
 
-> **Correction, December 2026.** Earlier versions of this page said that three rules "survive scrutiny" and that their uncorrected p-values "represent genuine signal". Both statements were wrong. The 1y row showed the third best rule, which had a lower p-value than the winner. The 10y row mixed figures from two rules and named a CAPE condition that the best 10y rule does not have.
+The 5y and 10y winners rest on two episodes, the dot-com bubble and the years before 2008. With so few independent periods the tests have little power, so this does not prove that every rule is worthless either.
 
-### Bond prices can fall in a crisis
+### How returns are measured
 
-**The published 5y and 10y results assume that a BAA bond earns its starting yield every year, whatever happens.** They leave out price falls, downgrades and defaults, so they make bonds look safer than they are, above all in a crisis. The 1y results use an approximate price change (duration of 7 years) and also leave out defaults.
+- **Stocks** earn the price change plus dividends. The monthly dividend is one twelfth of the latest annual figure.
+- **Bonds** are a fund with constant duration (7 years for BAA and AAA, 8 for the 10y Treasury, 1 for the 1y Treasury). It earns its yield and loses value when yields rise.
+- `src/forward_returns.py` computes the returns for every step. The search and the ensemble use returns after inflation. The monthly Faber results, the crisis losses below and the cumulative chart are nominal.
 
-This matters because credit spreads widen when stocks crash, so bonds can lose money at the same time as the stocks they replace. With the same 7 year duration, a BAA fund would have returned
+### Bonds can lose money in a crisis
+
+Credit spreads usually widen when stocks crash, so bonds can fall at the same time as the stocks they replace. In this model a BAA fund returned
 
 | Period | BAA yield | Return including interest |
 |---|---|---|
@@ -35,24 +43,23 @@ This matters because credit spreads widen when stocks crash, so bonds can lose m
 | May to November 2008 | 6.93% to 9.21% | -12.1% |
 | July 2021 to October 2022 | 3.24% to 6.26% | -14.9% |
 
-Actual losses could be larger. The BAA series covers bonds with long maturities, whose prices usually react more than a 7 year duration implies, and selling in a crisis costs more. On average over this sample the constant-duration fund does slightly better than the starting yield. It changes both the interest earned and the price of the bonds, so the difference cannot be put down to falling yields alone, and an average hides the losses above.
+**Actual losses could be larger.** Defaults, downgrades and the cost of selling in a crisis are left out. The BAA series also covers bonds with long maturities, whose prices usually react more than a 7 year duration implies.
 
-### Dividends are missing from the 5y and 10y stock returns
+### Corrections, December 2026
 
-The 5y and 10y stock returns contain price changes only, which favours bonds. The 1y returns add a constant 2% dividend. Adding the same 2% to the longer horizons cuts the 5y excess from +1.43 to +0.60 and the 10y excess from +0.90 to +0.59, before any change to the bonds.
+The first version of this page said that three rules "survive scrutiny" and that their uncorrected p-values "represent genuine signal". Both statements were wrong, and the returns behind them were incomplete. The 5y and 10y stock returns left out dividends, and the bond returns were simply the starting yield, whatever happened to prices. The whole search was run again with total returns.
 
-Even 2% is generous to the 5y rule. Actual dividend yields averaged about 4% in the months when it fired, and with actual dividends and bond price changes its excess falls to about -0.1 pp/yr. The dividend series is not part of this repository, so that last figure cannot be reproduced from it.
+| First version's winner | First version | With total returns |
+|---|---|---|
+| 5y, BAA yield above its 60th percentile | +1.43 pp/yr | -0.12 pp/yr |
+| 10y, unemployment below its 20th percentile | +0.90 pp/yr | +0.58 pp/yr |
 
-There are two further problems with the 5y rule. It buys bonds when their yield is high, and the published bond return is that same yield, so part of its result is true by construction. It also fired in 276 consecutive months, from September 1968 to August 1991. That is a single bet on one period and not 276 separate successes.
-
-The revised excess returns and estimated bond losses come from the script below. The Holm-adjusted p-values come from the original search.
+The first 5y winner was also a single bet. It was in bonds for 276 consecutive months, from September 1968 to August 1991. The comparison and the crisis losses come from
 
 ```bash
 python src/check_return_assumptions.py
-python -m unittest tests/test_check_return_assumptions.py
+python -m unittest discover tests
 ```
-
-The script keeps every switching decision and replaces only the returns. The search itself and its corrections have not been rerun with the fuller returns. The three-rule ensemble uses the same 5y and 10y columns and has the same limitations.
 
 This is a research exercise and not investment advice.
 
@@ -69,9 +76,10 @@ pip install -r requirements.txt
 python pipeline.py
 ```
 
+The key results are stored in `results/`, so you can read them without running anything.
 The only input the code needs is **`all_data.xlsx`** in the repository root — a single
-monthly dataset (1962–present) that ships with the repo. Everything else in `results/`
-is generated by the pipeline. See [Data](#data) for the exact columns it must contain.
+monthly dataset (1962–present) that ships with the repo. The pipeline generates
+everything in `results/`. See [Data](#data) for the exact columns it must contain.
 
 The full pipeline runs in 20–40 minutes (dominated by the monthly rule sweep). Subsequent runs can skip completed steps:
 
@@ -180,11 +188,8 @@ are not tracked in the repo. It must contain the following columns.
 | `fedfunds` | Federal Funds rate (%) |
 | `unrate` | US civilian unemployment rate (%) |
 | `slope_10y1y` | Yield curve slope: DGS10 − DGS1 |
-| `spx_real_{1,5,10}y` | Annualised real SPX forward returns. 5y and 10y are price only, without dividends |
-| `baa_real_{1,5,10}y` | Annualised real BAA forward returns. 5y and 10y are the starting yield, without price changes or defaults |
-| `aaa_real_{1,5,10}y` | As above for AAA |
-| `dgs10_real_{1,5,10}y` | As above for the 10y Treasury |
-| `dgs1_real_{1,5,10}y` | Pre-computed annualised real 1y Treasury forward returns |
+| `dividend` | S&P 500 dividends per year in index points (Shiller). The last known value is carried forward |
+| `*_real_{5,10}y` | Forward returns of the first version, kept for comparison only. They leave out dividends and bond price changes |
 
 #### Where each series comes from
 
@@ -201,8 +206,8 @@ access; the `_real_*` return columns and `slope_10y1y` are computed, not downloa
 | `unrate` | FRED (BLS) | `UNRATE` civilian unemployment rate |
 | `cpi_yoy` | Derived | Year-over-year change of `cpi` |
 | `slope_10y1y` | Derived | `dgs10` − `dgs1` |
-| `*_real_{5,10}y` | Derived | Forward returns deflated by `cpi`, with the limits described under [Results](#results) |
-| `*_real_1y` | Derived in the code | Includes a 2% dividend and an approximate bond price change |
+| `dividend` | Robert Shiller, Yale | Online Data — `ie_data.xls` |
+| `*_real_{5,10}y` | Derived | Superseded by `src/forward_returns.py` |
 
 FRED: <https://fred.stlouisfed.org> · Shiller: <http://www.econ.yale.edu/~shiller/data.htm>
 · multpl: <https://www.multpl.com>
@@ -216,7 +221,7 @@ Eight core features plus eight 5-year rolling-deviation counterparts:
 | `cape` | Shiller CAPE ratio |
 | `lag1_cpi_yoy` | Year-over-year CPI inflation (lagged 1 period) |
 | `slope_10y1y` | 10y − 1y yield curve slope |
-| `aaa_baa_spread` | Credit spread: AAA − BAA yields |
+| `aaa_baa_spread` | Credit spread: BAA − AAA yields |
 | `dgs10` | 10-year Treasury yield |
 | `lag1_fedfunds` | Federal Funds rate (lagged 1 period) |
 | `lag1_unrate` | Unemployment rate (lagged 1 period) |
@@ -237,7 +242,7 @@ switch_to_BAA  if  feature_A > train_Q70          [condition 1, required]
 
 Quantile thresholds (`train_Qxx`) are estimated **only from the training window** inside each fold — no look-ahead.
 
-**Rule space:** 4 assets × 16 features × 6 quantile levels × (1-, 2-, 3-condition combinations) = **501,504 candidate rules** per horizon (monthly sweep). Rules that fire in fewer than 6 folds are dropped, which leaves 300,264 to 362,148 rules for the multiple-testing step.
+**Rule space:** 4 assets × 16 features × 6 quantile levels × (1-, 2-, 3-condition combinations) = **501,504 candidate rules** per horizon (monthly sweep). Rules that fire in fewer than 6 folds are dropped, which leaves 300,264 to 361,732 rules for the multiple-testing step.
 
 ### Walk-forward purging
 
@@ -267,14 +272,14 @@ Test statistic: `T = √n · max_j mean(excess_j)`.
 A circular block bootstrap (block size = horizon in months) generates the null distribution. The p-value is the fraction of bootstrap draws that exceed the observed statistic.
 
 **Hansen's SPA test (Hansen 2005)**  
-Like RC but centers rules with negative sample mean at zero before resampling, making the test more powerful against the single best rule.
+Like RC, but rules with a negative sample mean are not recentred. This is the lower-bound version, which gives the smallest p-value of Hansen's three.
 
 **Per-rule Holm step-down (Holm 1979)**  
 Individual H₀: `E[excess_j] ≤ 0` for each rule. Bootstrap p-values are computed under this null and then Holm-corrected across all rules to control the family-wise error rate without assuming independence.
 
 ### Three-rule ensemble
 
-Three rules are combined into one model, each targeting a distinct regime. The two macro and valuation rules were selected from the annual search on this same data, so the ensemble's results are not independent evidence. Faber was the predefined technical baseline:
+Three rules are combined into one model, each targeting a distinct regime. The two macro and valuation rules were selected from the annual search on this same data, so the ensemble's results are not independent evidence. Faber was the predefined technical baseline. In the December 2026 rerun Rule 2 is still the best annual 5y rule, and Rule 3 is tied for third at 10y:
 
 | Rule | Signal condition | Regime |
 |------|-----------------|--------|
@@ -295,7 +300,7 @@ Eight allocation strategies are evaluated:
 | OR — any rule fires | 100% when at least one fires |
 | Majority — 2+ rules fire | 100% when two or more fire |
 | AND — all 3 rules fire | 100% when all three fire |
-| Count scaled — n/3 weight | n/3 BAA weight (0%, 33%, 67%, or 100%) |
+| Count scaled — n/3 weight | n/3 initial BAA weight (0%, 33%, 67%, or 100%), then buy and hold |
 
 ---
 
@@ -306,12 +311,12 @@ Eight allocation strategies are evaluated:
 | File | Contents |
 |------|----------|
 | `monthly_rule_sweep_top_rules.csv` | Top 25 rules per horizon sorted by mean excess vs SPY |
-| `monthly_rule_sweep_robust.csv` | Rules with positive excess across all evaluated horizons |
+| `monthly_rule_sweep_robust.csv` | Rules evaluated at every horizon, ranked by their lowest excess (which can be negative) |
 | `multiple_testing_top_rules_monthly_{1,5,10}y.csv` | Top 30 rules with raw and Holm-corrected bootstrap p-values |
 | `multiple_testing_global_monthly_{1,5,10}y.csv` | White RC and Hansen SPA global test statistics and p-values |
 | `combined_signals_summary.csv` | Strategy-level metrics for 8 ensemble strategies × 2 horizons |
 | `combined_signals_detail.csv` | Per-fold signal flags and returns for both horizons |
-| `faber_monthly_metrics.csv` | Faber TAA vs buy-and-hold SPY and bonds: CAGR, Sharpe, drawdown |
+| `faber_monthly_metrics.csv` | Faber TAA vs buy-and-hold SPY and bonds: CAGR, CAGR / volatility (`sharpe`), drawdown |
 | `faber_monthly_signals.csv` | Full monthly Faber signal series: SMA, signal, strategy returns |
 | `faber_annual_comparison.csv` | Faber TAA vs all alternative assets on 5y and 10y horizons |
 | `annual_rule_deep_dive_robust_rules.csv` | Cross-horizon robust rules from the annual sweep |
@@ -322,7 +327,7 @@ Eight allocation strategies are evaluated:
 | File | Sheets |
 |------|--------|
 | `monthly_rule_sweep_summary.xlsx` | Top 25 rules per horizon + cross-horizon robust rules |
-| `multiple_testing_{1,5,10}y.xlsx` | Global test statistics + top 30 rules with Holm correction |
+| `multiple_testing_monthly_{1,5,10}y.xlsx` | Global test statistics + top 30 rules with Holm correction |
 | `combined_signals.xlsx` | Strategy summaries + fold detail + rule-overlap crosstab |
 | `annual_rule_deep_dive.xlsx` | Baselines + top rules per horizon + cross-horizon analysis |
 | `faber_baseline.xlsx` | Monthly performance metrics + annual framework comparison |
@@ -333,7 +338,7 @@ Eight allocation strategies are evaluated:
 |------|----------|
 | `ensemble_signals.png` | 4-panel chart: SPX + SMA, CAPE, CPI/UNRATE, BAA excess bars |
 | `plot_allocation.png` | Allocation timeline showing when each rule fires (1983–present) |
-| `plot_returns.png` | Cumulative $1 growth: SPY vs ensemble strategies (1983–present) |
+| `plot_returns.png` | Cumulative $1 growth: SPY vs ensemble strategies (1983–present). The ensemble's rules were chosen on this same history, so its lead is not evidence that it works |
 
 ### Internal (not for direct use)
 
@@ -360,14 +365,15 @@ Regime_Detector/
 │   ├── multiple_testing.py          White RC + Hansen SPA + Holm correction
 │   ├── combined_rules.py            three-rule ensemble
 │   ├── faber_baseline.py            Faber (2007) TAA baseline comparison
-│   ├── check_return_assumptions.py  best rules re-scored with dividends and bond prices
+│   ├── forward_returns.py           total returns of stocks and bonds, used by every step
+│   ├── check_return_assumptions.py  first version's returns compared with total returns
 │   ├── plot_ensemble_signals.py     4-panel signal visualisation
 │   └── plot_returns.py              allocation timeline + cumulative returns
 │
-├── tests/                           checks of the return assumptions
+├── tests/                           checks of the returns and of the first version's results
 │
-└── results/                         generated outputs (Excel reports tracked;
-                                     CSV / PNG / .npz are regenerated locally)
+└── results/                         generated outputs (key CSV tables and charts tracked;
+                                     Excel, .npz and large CSV files are regenerated locally)
 ```
 
 The raw per-indicator source downloads (FRED, Shiller, multpl) and multi-GB international

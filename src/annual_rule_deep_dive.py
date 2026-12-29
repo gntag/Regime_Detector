@@ -27,6 +27,7 @@ from rule_data_utils import (
     MIN_TRAIN_OBS,
     SWITCH_THRESHOLD,
     horizon_config,
+    label_ends,
     load_annual_data,
     make_features,
     walk_forward_folds,
@@ -230,7 +231,7 @@ def build_target_frame(annual_df: pd.DataFrame, years: int) -> pd.DataFrame:
     config = horizon_config(years)
     return_cols = [config.spx_return_col] + [f"{asset}_real_{years}y" for asset in ALT_ASSETS]
     target = annual_df[return_cols].dropna().copy()
-    target["label_end"] = target.index + pd.DateOffset(years=years)
+    target["label_end"] = label_ends(target.index, years)
     return target
 
 

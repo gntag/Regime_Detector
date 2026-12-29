@@ -1,0 +1,31 @@
+rank,rule,mean_excess,switch_count,p_raw,p_holm
+1,switch_to_baa_if_cape_minus_prev5avg > train_q80 AND dgs10_minus_prev5avg < train_q40 AND lag1_unrate < train_q30,0.4809,35,0.111,1.0
+2,switch_to_baa_if_lag1_unrate < train_q30,0.4675,173,0.3205,1.0
+3,switch_to_baa_if_slope_10y1y < train_q40 AND lag1_unrate < train_q40,0.4651,107,0.1945,1.0
+4,switch_to_baa_if_aaa_baa_spread < train_q40 AND dgs10_minus_prev5avg < train_q40 AND lag1_unrate < train_q30,0.4641,35,0.105,1.0
+5,switch_to_baa_if_dgs10 < train_q30 AND dgs10_minus_prev5avg < train_q40 AND lag1_unrate < train_q40,0.459,79,0.18,1.0
+6,switch_to_aaa_if_cape_minus_prev5avg > train_q80 AND dgs10_minus_prev5avg < train_q40 AND lag1_unrate < train_q30,0.4528,35,0.1135,1.0
+7,switch_to_baa_if_cape > train_q80 AND dgs10_minus_prev5avg < train_q40 AND lag1_unrate < train_q30,0.4523,67,0.1775,1.0
+8,switch_to_baa_if_cape_minus_prev5avg > train_q80 AND dgs10_minus_prev5avg < train_q40 AND lag1_unrate < train_q20,0.4496,28,0.1205,1.0
+9,switch_to_baa_if_slope_10y1y < train_q40 AND lag1_unrate < train_q30,0.4447,97,0.2035,1.0
+10,switch_to_baa_if_cape_minus_prev5avg > train_q70 AND dgs10_minus_prev5avg < train_q40 AND lag1_unrate < train_q20,0.4428,30,0.124,1.0
+11,switch_to_baa_if_cape > train_q80 AND dgs10_minus_prev5avg < train_q40 AND lag1_unrate < train_q40,0.4387,82,0.18,1.0
+12,switch_to_aaa_if_aaa_baa_spread < train_q40 AND dgs10_minus_prev5avg < train_q40 AND lag1_unrate < train_q30,0.4382,35,0.106,1.0
+13,switch_to_baa_if_aaa_baa_spread < train_q40 AND dgs10_minus_prev5avg < train_q40 AND lag1_unrate < train_q20,0.4327,28,0.1015,1.0
+14,switch_to_baa_if_cape_minus_prev5avg > train_q80 AND dgs10_minus_prev5avg < train_q40 AND lag1_unrate < train_q40,0.4318,66,0.1325,1.0
+15,switch_to_baa_if_aaa_baa_spread < train_q40 AND dgs10_minus_prev5avg < train_q40 AND lag1_unrate < train_q40,0.4265,47,0.1175,1.0
+16,switch_to_baa_if_dgs10_minus_prev5avg < train_q40 AND lag1_unrate < train_q40,0.4231,111,0.194,1.0
+17,switch_to_baa_if_aaa_baa_spread < train_q40 AND lag1_unrate < train_q20,0.4229,53,0.203,1.0
+18,switch_to_baa_if_cape > train_q70 AND aaa_baa_spread < train_q40 AND lag1_unrate < train_q20,0.4229,53,0.203,1.0
+19,switch_to_baa_if_cape > train_q60 AND aaa_baa_spread < train_q40 AND lag1_unrate < train_q20,0.4229,53,0.203,1.0
+20,switch_to_aaa_if_cape_minus_prev5avg > train_q80 AND dgs10_minus_prev5avg < train_q40 AND lag1_unrate < train_q20,0.4225,28,0.1215,1.0
+21,switch_to_baa_if_dgs10 < train_q40 AND dgs10_minus_prev5avg < train_q40 AND lag1_unrate < train_q40,0.4201,86,0.198,1.0
+22,switch_to_baa_if_aaa_baa_spread < train_q40 AND lag1_unrate < train_q20 AND baa < train_q40,0.417,52,0.206,1.0
+23,switch_to_baa_if_aaa_baa_spread < train_q40 AND dgs10 < train_q40 AND lag1_unrate < train_q20,0.417,52,0.206,1.0
+24,switch_to_baa_if_cape > train_q80 AND aaa_baa_spread < train_q40 AND lag1_unrate < train_q20,0.417,52,0.206,1.0
+25,switch_to_baa_if_cape_minus_prev5avg > train_q60 AND dgs10_minus_prev5avg < train_q40 AND lag1_unrate < train_q20,0.4128,33,0.1565,1.0
+26,switch_to_aaa_if_cape_minus_prev5avg > train_q70 AND dgs10_minus_prev5avg < train_q40 AND lag1_unrate < train_q20,0.4127,30,0.1275,1.0
+27,switch_to_baa_if_dgs10_minus_prev5avg < train_q30 AND lag1_unrate < train_q40,0.4104,71,0.1125,1.0
+28,switch_to_baa_if_cape_minus_prev5avg > train_q80 AND lag1_cpi_yoy < train_q20 AND lag1_unrate < train_q30,0.4083,37,0.1695,1.0
+29,switch_to_aaa_if_aaa_baa_spread < train_q40 AND dgs10_minus_prev5avg < train_q40 AND lag1_unrate < train_q20,0.4079,28,0.108,1.0
+30,switch_to_baa_if_cape > train_q70 AND aaa_baa_spread < train_q40 AND lag1_unrate < train_q30,0.405,66,0.222,1.0

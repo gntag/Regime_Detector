@@ -1,0 +1,31 @@
+rank,rule,mean_excess,switch_count,p_raw,p_holm
+1,switch_to_baa_if_slope_10y1y > train_q70 AND slope_10y1y_minus_prev5avg > train_q60,1.0689,224,0.069,1.0
+2,switch_to_baa_if_slope_10y1y > train_q60 AND slope_10y1y_minus_prev5avg > train_q60 AND dgs10_minus_prev5avg < train_q40,1.0687,187,0.0435,1.0
+3,switch_to_baa_if_slope_10y1y > train_q70 AND slope_10y1y_minus_prev5avg > train_q60 AND dgs10_minus_prev5avg < train_q40,1.0501,186,0.047,1.0
+4,switch_to_baa_if_slope_10y1y > train_q60 AND slope_10y1y_minus_prev5avg > train_q60,1.0262,234,0.078,1.0
+5,switch_to_baa_if_slope_10y1y_minus_prev5avg > train_q60 AND dgs10_minus_prev5avg < train_q40,1.0196,194,0.0525,1.0
+6,switch_to_baa_if_cape > train_q60 AND slope_10y1y > train_q70 AND slope_10y1y_minus_prev5avg > train_q60,0.9579,96,0.071,1.0
+7,switch_to_baa_if_cape > train_q60 AND slope_10y1y > train_q60 AND slope_10y1y_minus_prev5avg > train_q60,0.9277,101,0.0735,1.0
+8,switch_to_baa_if_slope_10y1y > train_q70 AND slope_10y1y_minus_prev5avg > train_q60 AND lag1_fedfunds_minus_prev5avg < train_q40,0.9232,206,0.0705,1.0
+9,switch_to_baa_if_slope_10y1y > train_q60 AND slope_10y1y_minus_prev5avg > train_q60 AND lag1_fedfunds_minus_prev5avg < train_q40,0.9116,212,0.0725,1.0
+10,switch_to_baa_if_slope_10y1y_minus_prev5avg > train_q60,0.9005,255,0.1175,1.0
+11,switch_to_baa_if_cape > train_q70 AND slope_10y1y > train_q70 AND slope_10y1y_minus_prev5avg > train_q60,0.872,87,0.0775,1.0
+12,switch_to_baa_if_cape > train_q60 AND slope_10y1y_minus_prev5avg > train_q60 AND lag1_fedfunds < train_q40,0.8693,106,0.085,1.0
+13,switch_to_aaa_if_cape > train_q60 AND slope_10y1y > train_q70 AND slope_10y1y_minus_prev5avg > train_q60,0.8654,96,0.0975,1.0
+14,switch_to_baa_if_cape > train_q60 AND slope_10y1y_minus_prev5avg > train_q60,0.8596,112,0.088,1.0
+15,switch_to_baa_if_slope_10y1y_minus_prev5avg > train_q60 AND lag1_fedfunds_minus_prev5avg < train_q40,0.8461,221,0.0875,1.0
+16,switch_to_aaa_if_cape > train_q60 AND slope_10y1y > train_q60 AND slope_10y1y_minus_prev5avg > train_q60,0.8438,101,0.1015,1.0
+17,switch_to_baa_if_cape > train_q70 AND slope_10y1y > train_q60 AND slope_10y1y_minus_prev5avg > train_q60,0.8418,92,0.0825,1.0
+18,switch_to_baa_if_cape > train_q60 AND slope_10y1y_minus_prev5avg > train_q60 AND dgs10_minus_prev5avg < train_q40,0.8326,97,0.0755,1.0
+19,switch_to_baa_if_slope_10y1y > train_q70 AND aaa_baa_spread_minus_prev5avg > train_q60 AND baa < train_q40,0.8193,47,0.0955,1.0
+20,switch_to_aaa_if_cape > train_q60 AND slope_10y1y_minus_prev5avg > train_q60 AND lag1_fedfunds < train_q40,0.8114,106,0.109,1.0
+21,switch_to_baa_if_slope_10y1y_minus_prev5avg > train_q60 AND aaa_baa_spread_minus_prev5avg > train_q60 AND baa < train_q40,0.8106,44,0.0975,1.0
+22,switch_to_baa_if_slope_10y1y > train_q70 AND slope_10y1y_minus_prev5avg > train_q60 AND lag1_fedfunds < train_q40,0.8039,121,0.1065,1.0
+23,switch_to_baa_if_slope_10y1y > train_q70 AND slope_10y1y_minus_prev5avg > train_q70 AND lag1_fedfunds_minus_prev5avg < train_q40,0.7966,184,0.087,1.0
+24,switch_to_baa_if_cape > train_q60 AND slope_10y1y_minus_prev5avg > train_q60 AND lag1_fedfunds < train_q30,0.7949,99,0.0945,1.0
+25,switch_to_aaa_if_cape > train_q60 AND slope_10y1y_minus_prev5avg > train_q60,0.7895,112,0.113,1.0
+26,switch_to_aaa_if_cape > train_q70 AND slope_10y1y > train_q70 AND slope_10y1y_minus_prev5avg > train_q60,0.7865,87,0.1035,1.0
+27,switch_to_baa_if_cape > train_q70 AND slope_10y1y_minus_prev5avg > train_q60 AND lag1_fedfunds < train_q40,0.7844,98,0.094,1.0
+28,switch_to_baa_if_cape > train_q60 AND slope_10y1y_minus_prev5avg > train_q60 AND dgs10 < train_q40,0.7794,97,0.102,1.0
+29,switch_to_aaa_if_slope_10y1y_minus_prev5avg > train_q60 AND aaa_baa_spread_minus_prev5avg > train_q60 AND baa < train_q40,0.7764,44,0.1165,1.0
+30,switch_to_baa_if_slope_10y1y > train_q60 AND aaa_baa_spread_minus_prev5avg > train_q60 AND baa < train_q40,0.7756,51,0.1055,1.0

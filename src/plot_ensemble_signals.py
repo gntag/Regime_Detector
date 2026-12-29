@@ -3,8 +3,12 @@ Visualise the three-rule ensemble signals against historical data.
 
 Four stacked panels (shared x-axis):
   1. SPX monthly price (log) + 10-month SMA — Faber signal shading
-  2. Shiller CAPE (annual) + rolling Q60 threshold line — CAPE rule shading
-  3. lag1_cpi_yoy and lag1_unrate (annual) + rolling Q20 thresholds — Macro shading
+  2. Shiller CAPE (annual) + purged Q60 threshold line — CAPE rule shading
+  3. lag1_cpi_yoy and lag1_unrate (annual) + purged Q20 thresholds — Macro shading
+
+  Annual CAPE and Macro signals use the same purged five-year training windows as
+  the bars in panel 4.
+
   4. BAA excess per OOS fold (bar) coloured by n_firing, with majority marker
 
 Run from the repository root:
@@ -18,8 +22,9 @@ from pathlib import Path
 import matplotlib.patches as mpatches
 import matplotlib.pyplot as plt
 import matplotlib.ticker as mticker
-import numpy as np
 import pandas as pd
+
+from rule_data_utils import label_ends
 
 ROOT = Path(__file__).resolve().parents[1]
 MONTHLY_PATH = ROOT / "all_data.xlsx"
@@ -61,9 +66,14 @@ def load_data() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     return monthly, annual, detail
 
 
-def rolling_quantile(series: pd.Series, q: float, min_obs: int) -> pd.Series:
-    """Expanding-window quantile with minimum observations (approximates fold threshold)."""
-    return series.expanding(min_periods=min_obs).quantile(q)
+def fold_quantile(series: pd.Series, q: float, min_obs: int) -> pd.Series:
+    """Quantile of the purged training years: those whose 5y return ends before each date."""
+    ends = label_ends(series.index, 5)
+    thresholds = []
+    for date in series.index:
+        train = series[(ends < date).to_numpy()]
+        thresholds.append(train.dropna().quantile(q) if len(train) >= min_obs else float("nan"))
+    return pd.Series(thresholds, index=series.index)
 
 
 def shade_periods(ax, dates: pd.DatetimeIndex, signal: pd.Series,
@@ -88,19 +98,19 @@ def shade_periods(ax, dates: pd.DatetimeIndex, signal: pd.Series,
 
 def build_annual_signal_series(annual: pd.DataFrame) -> pd.DataFrame:
     """
-    Compute approximate threshold lines and rule fire states for the full
-    annual history using expanding-window quantiles.
+    Compute threshold lines and rule fire states for the full annual history,
+    with the same purged 5y training windows as the evaluated folds.
     """
     lag_cpi   = annual["cpi_yoy"].shift(1)
     lag_unrate= annual["unrate"].shift(1)
     cape      = annual["cape"]
 
-    thresh_cpi   = rolling_quantile(lag_cpi,    MACRO_QUANTILE, ROLLING_MIN_OBS)
-    thresh_unrate= rolling_quantile(lag_unrate, MACRO_QUANTILE, ROLLING_MIN_OBS)
-    thresh_cape  = rolling_quantile(cape,        CAPE_QUANTILE,  ROLLING_MIN_OBS)
+    thresh_cpi   = fold_quantile(lag_cpi,    MACRO_QUANTILE, ROLLING_MIN_OBS)
+    thresh_unrate= fold_quantile(lag_unrate, MACRO_QUANTILE, ROLLING_MIN_OBS)
+    thresh_cape  = fold_quantile(cape,        CAPE_QUANTILE,  ROLLING_MIN_OBS)
 
     macro_fires = (lag_cpi < thresh_cpi) & (lag_unrate < thresh_unrate)
-    cape_fires  = (cape > thresh_cape)  & (lag_unrate < rolling_quantile(lag_unrate, 0.40, ROLLING_MIN_OBS))
+    cape_fires  = (cape > thresh_cape)  & (lag_unrate < fold_quantile(lag_unrate, 0.40, ROLLING_MIN_OBS))
 
     return pd.DataFrame({
         "lag_cpi":      lag_cpi,
@@ -169,7 +179,7 @@ def main() -> None:
     ax2.plot(asig_trim.index, asig_trim["cape"], color=C_CAPE, lw=1.5,
              label="CAPE")
     ax2.plot(asig_trim.index, asig_trim["thresh_cape"], color=C_CAPE, lw=1,
-             ls="--", alpha=0.7, label=f"Rolling Q{int(CAPE_QUANTILE*100)} threshold")
+             ls="--", alpha=0.7, label=f"Purged Q{int(CAPE_QUANTILE*100)} threshold")
     shade_periods(ax2, asig_trim.index, asig_trim["cape_fires"],
                   C_CAPE, alpha=0.18, label="Rule 3 fires (CAPE)")
 
@@ -247,7 +257,9 @@ def main() -> None:
         ax.spines["right"].set_visible(False)
 
     axes[-1].set_xlabel("Year", fontsize=9)
-    fig.tight_layout(rect=[0, 0, 1, 0.97])
+    fig.text(0.99, 0.002, "Annual CAPE and Macro signals use the same purged five-year training windows as the bars.",
+             ha="right", fontsize=7, color="grey")
+    fig.tight_layout(rect=[0, 0.01, 1, 0.97])
 
     OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(OUTPUT_PATH, dpi=150, bbox_inches="tight")

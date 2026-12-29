@@ -8,6 +8,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from forward_returns import add_forward_returns
+
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_DATA_PATH = ROOT / "all_data_annual.xlsx"
@@ -84,8 +86,8 @@ def make_features(df: pd.DataFrame, rolling_window: int = ROLLING_AVG_YEARS) -> 
     return pd.concat(feature_parts, axis=1)
 
 
-def load_monthly_data(path: Path) -> pd.DataFrame:
-    """Load monthly data with a proper month-end DatetimeIndex."""
+def read_monthly_data(path: Path) -> pd.DataFrame:
+    """Read the monthly workbook as it is, with a month-end DatetimeIndex."""
     df = pd.read_excel(path, sheet_name=SHEET_NAME)
     missing = {"Year", "Month"} - set(df.columns)
     if missing:
@@ -95,6 +97,16 @@ def load_monthly_data(path: Path) -> pd.DataFrame:
         + pd.offsets.MonthEnd(0)
     )
     return df.assign(date=dates).set_index("date").sort_index()
+
+
+def load_monthly_data(path: Path) -> pd.DataFrame:
+    """Read the monthly workbook and compute 1y, 5y and 10y total forward returns."""
+    return add_forward_returns(read_monthly_data(path))
+
+
+def label_ends(index: pd.DatetimeIndex, years: int) -> pd.Series:
+    """Month-end at which each forward return is complete (29 February in leap years)."""
+    return pd.Series(index + pd.DateOffset(years=years) + pd.offsets.MonthEnd(0), index=index)
 
 
 def walk_forward_folds(

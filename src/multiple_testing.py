@@ -118,10 +118,10 @@ def hansen_spa(
     chunk_size: int = 5000,
 ) -> dict:
     """
-    Hansen (2005) SPA test (consistent version).
+    Hansen (2005) SPA test, lower-bound version without studentisation.
 
-    Like RC but uses a more conservative centering for rules with
-    negative sample mean, making the test more powerful.
+    Like RC, but rules with a negative sample mean are not recentred. Of
+    Hansen's three versions this one gives the smallest p-value.
     """
     n_rules, n_folds = excess_matrix.shape
     rng = np.random.default_rng(rng_seed)

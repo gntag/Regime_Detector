@@ -4,12 +4,12 @@
 > Covers the research foundation, data, methodology, all empirical results, key
 > findings, rejected approaches, current signal state, and open questions.
 
-> **Correction, December 2026.** No rule in this project passes the multiple-testing
-> correction, so nothing below is reliable evidence that switching beats holding stocks.
-> The 5y and 10y returns also leave out stock dividends and assume that bonds earn their
-> starting yield, with no price falls, downgrades or defaults in a crisis. Both flatter
-> bonds or hide their risk. See [Results in the README](README.md#results) for the size of
-> each effect. The results below are kept as they were first recorded.
+> **Rerun, December 2026.** The rule searches, ensemble and Faber baseline were rerun with total
+> returns, which include dividends for stocks and price changes for bonds. The first version left
+> both out. RuleFit and confidence scaling were earlier experiments and have not been revalidated
+> with these returns. No rule passes the multiple-testing correction, so nothing below is reliable evidence
+> that switching beats holding stocks. Defaults and downgrades are still left out, so bond
+> losses in a crisis are understated. See [Results in the README](README.md#results).
 
 ---
 
@@ -24,8 +24,9 @@ over 5- and 10-year holding periods.
 macro and valuation features, evaluated in a purged walk-forward framework. The
 best individual rules are then combined into a three-rule ensemble.
 
-**Key constraint:** All decisions are point-in-time. Percentile thresholds are
-estimated only from the training window inside each fold — never from future data.
+**Key constraint:** Percentile thresholds are estimated only from the training window
+inside each fold. The macro series contain later revisions, so the inputs are not exactly
+what was known at the time.
 
 ---
 
@@ -71,8 +72,8 @@ Excess-Return Trading Strategies.docx`).
 
 | File | Content | Frequency | Range |
 |---|---|---|---|
-| `all_data.xlsx` | Monthly macro + market data, 38 columns | Monthly | 1962-01 to 2026-05 |
-| `all_data_annual.xlsx` | Last December snapshot of each year | Annual | 1962 to 2025 |
+| `all_data.xlsx` | Monthly macro + market data, 773 rows and 39 columns | Monthly | 1962-01 to 2026-05 |
+| `all_data_annual.xlsx` | Last month of each year, 65 snapshots | Annual | 1962 to May 2026 |
 
 Built by `src/build_annual_data.py` from `all_data.xlsx`.
 
@@ -90,11 +91,8 @@ Built by `src/build_annual_data.py` from `all_data.xlsx`.
 | `dgs1` | 1-year Treasury yield (%) |
 | `baa` | Moody's BAA corporate bond yield (%) |
 | `fedfunds` | Federal funds rate (%) |
-| `spx_real_5y/10y` | Annualised real SPX price return over next 5/10 years, without dividends (pp/yr) |
-| `baa_real_5y/10y` | Real BAA starting yield over next 5/10 years, without price changes or defaults (pp/yr) |
-| `dgs10_real_5y/10y` | Annualised real DGS10 return over 5/10 years |
-| `dgs1_real_5y/10y` | Annualised real DGS1 return over 5/10 years |
-| `aaa_real_5y/10y` | Annualised real AAA return over 5/10 years |
+| `dividend` | S&P 500 dividends per year in index points |
+| `*_real_5y/10y` | First version's forward returns, replaced by `src/forward_returns.py` when the data are loaded |
 
 ### EU data (not yet integrated)
 
@@ -143,26 +141,26 @@ conditions fire. Conditions take the form `{feature} {> | <} Q{p}` where
 `Q{p}` is the p-th percentile of that feature in the current fold's training
 window.
 
-**Search space:** 4 assets × (6 high + 6 low thresholds) × 8 features +
-all pairs = **17,664 rules per horizon**.
+**Search space:** 4 assets × (16 features × 6 thresholds, plus all pairs of conditions on
+different features) = **17,664 rules per horizon**.
 
 **Evaluation metrics:** `mean_excess_vs_spx` (pp/yr), `precision_switch_beats_by_1`
-(fraction of switches where BAA beats SPY by >1pp), `switch_count`.
+(fraction of switches where the selected alternative beats stocks by more than 1 pp/yr),
+`switch_count`.
 
 ### 5.3 Faber TAA baseline (`src/faber_baseline.py`)
 
 Faber (2007): hold SPY when SPX > 10-month SMA; otherwise hold DGS1.
 
 **Monthly native (1962–2026):**
-- CAGR: **8.27%** vs buy-and-hold SPY 7.96%
-- Sharpe: **0.78** vs 0.54
-- Max drawdown: **-23.7%** vs -52.6%
+- CAGR: **10.6%** vs buy-and-hold SPY 11.0% (total returns)
+- CAGR divided by volatility: **0.99** vs 0.74
+- Max drawdown: **-23.5%** vs -51.0%
 - 12.5% of months switch
 
-**Key finding:** Faber's edge is drawdown reduction at monthly frequency. At
-5y/10y forward-return horizons it produces -0.48pp (5y) and -0.003pp (10y) vs
-SPY. It is a drawdown protection tool, not a return-enhancement tool. This makes
-it a *confirming signal* in the ensemble rather than a standalone allocator.
+**Key finding:** The monthly rule, with DGS1 as the bond leg, reduced drawdowns and did not
+raise returns. In the annual framework it earns -0.70 (5y) and -0.52 (10y) pp/yr against SPY
+with BAA bonds, and -2.60 and -2.15 pp/yr with DGS1.
 
 ### 5.4 Three-rule ensemble (`src/combined_rules.py`)
 
@@ -171,8 +169,8 @@ The primary model. Three rules, each targeting BAA as the alternative asset:
 | # | Name | Conditions | Signal type |
 |---|---|---|---|
 | 1 | Faber 10m SMA | `SPX < 10-month SMA` | Technical/momentum |
-| 2 | Goldilocks macro | `lag1_cpi_yoy < Q20 AND lag1_unrate < Q20` | Macro (best 5y rule) |
-| 3 | CAPE overvaluation | `cape > Q60 AND lag1_unrate < Q40` | Valuation (best 10y rule) |
+| 2 | Goldilocks macro | `lag1_cpi_yoy < Q20 AND lag1_unrate < Q20` | Macro (best annual 5y rule) |
+| 3 | CAPE overvaluation | `cape > Q60 AND lag1_unrate < Q40` | Valuation (tied for third among annual 10y rules) |
 
 Macro thresholds (Rules 2 and 3) re-estimated inside each purged fold.
 The Faber signal requires no training — pure price comparison.
@@ -188,7 +186,7 @@ The Faber signal requires no training — pure price comparison.
 | OR — any fires | 100% BAA when at least 1 rule fires |
 | Majority — 2+ fire | 100% BAA when at least 2 rules agree |
 | AND — all 3 fire | 100% BAA only when all 3 agree |
-| Count scaled — n/3 | n_firing/3 BAA weight (0%, 33%, 67%, 100%) |
+| Count scaled — n/3 | n_firing/3 initial BAA weight (0%, 33%, 67%, 100%), then buy and hold |
 
 ---
 
@@ -200,31 +198,31 @@ Rules with `switch_count >= 3`, sorted by `mean_excess_vs_spx`:
 
 | Rule | Asset | Switches | Excess (pp/yr) | Precision >1pp |
 |---|---|---|---|---|
-| `lag1_cpi_yoy < Q20 AND lag1_unrate < Q20` | BAA | 4 | **+1.08** | 1.00 |
-| `lag1_cpi_yoy < Q20 AND lag1_unrate < Q20` | AAA | 4 | +0.97 | 1.00 |
-| `cape > Q80 AND aaa_baa_spread_minus_prev5avg > Q60` | BAA | 7 | +0.81 | 0.71 |
-| `dgs10_minus_prev5avg < Q30 AND lag1_unrate_minus_prev5avg < Q20` | BAA | 7 | +0.81 | 0.57 |
-| `lag1_cpi_yoy < Q20 AND lag1_unrate < Q20` | DGS10 | 4 | +0.80 | 1.00 |
+| `lag1_cpi_yoy < Q20 AND lag1_unrate < Q20` | BAA | 4 | +1.13 | 1.00 |
+| `lag1_cpi_yoy < Q20 AND lag1_unrate < Q20` | AAA | 4 | +1.00 | 1.00 |
+| `lag1_cpi_yoy < Q20 AND lag1_unrate < Q30` | BAA | 5 | +0.79 | 0.80 |
+| `lag1_cpi_yoy < Q20 AND lag1_unrate < Q20` | DGS10 | 4 | +0.76 | 1.00 |
+| `dgs10_minus_prev5avg < Q30 AND lag1_unrate_minus_prev5avg < Q20` | BAA | 7 | +0.71 | 0.57 |
 
 ### 6.2 Top rules from mining sweep — 10-year horizon
 
 | Rule | Asset | Switches | Excess (pp/yr) | Precision >1pp |
 |---|---|---|---|---|
-| `cape > Q60 AND lag1_unrate < Q40` | BAA | 8 | **+1.76** | 0.875 |
-| `cape > Q70 AND lag1_unrate < Q40` | BAA | 8 | +1.76 | 0.875 |
-| `cape > Q80 AND lag1_unrate < Q40` | BAA | 8 | +1.76 | 0.875 |
-| `lag1_cpi_yoy < Q40 AND lag1_unrate < Q40` | BAA | 8 | +1.76 | 0.875 |
-| `lag1_unrate < Q40` | BAA | 9 | +1.66 | 0.778 |
+| `lag1_cpi_yoy < Q30 AND lag1_unrate < Q40` | BAA | 6 | +1.26 | 0.83 |
+| `lag1_unrate < Q40 AND lag1_unrate_minus_prev5avg < Q40` | BAA | 6 | +1.26 | 0.83 |
+| `cape > Q60 AND lag1_unrate < Q40` | BAA | 8 | +1.23 | 0.62 |
+| `cape > Q70 AND lag1_unrate < Q40` | BAA | 8 | +1.23 | 0.62 |
+| `cape > Q80 AND lag1_unrate < Q40` | BAA | 8 | +1.23 | 0.62 |
 
-### 6.3 Rules positive in both horizons (cross-horizon robust)
+### 6.3 Rules positive in both horizons
 
 | Rule | Asset | 5y excess | 10y excess |
 |---|---|---|---|
-| `lag1_cpi_yoy < Q20 AND lag1_unrate < Q20` | BAA | +1.08 | +1.23 |
-| `lag1_cpi_yoy < Q20 AND lag1_unrate < Q20` | AAA | +0.97 | +1.08 |
-| `dgs10_minus_prev5avg < Q30 AND lag1_unrate_minus_prev5avg < Q20` | BAA | +0.81 | +0.94 |
-| `lag1_cpi_yoy < Q20 AND lag1_unrate < Q20` | DGS10 | +0.80 | +0.83 |
-| `slope_10y1y_minus_prev5avg < Q30 AND dgs10_minus_prev5avg < Q30` | BAA | +0.65 | +0.94 |
+| `lag1_cpi_yoy < Q20 AND lag1_unrate < Q20` | BAA | +1.13 | +0.94 |
+| `lag1_cpi_yoy < Q20 AND lag1_unrate < Q20` | AAA | +1.00 | +0.84 |
+| `lag1_cpi_yoy < Q20 AND lag1_unrate < Q30` | BAA | +0.79 | +0.94 |
+| `dgs10_minus_prev5avg < Q30 AND lag1_unrate_minus_prev5avg < Q20` | BAA | +0.71 | +0.67 |
+| `lag1_cpi_yoy < Q20 AND lag1_unrate < Q30` | AAA | +0.62 | +0.84 |
 
 ### 6.4 Three-rule ensemble results (PRIMARY RESULTS)
 
@@ -233,29 +231,31 @@ Signal firing counts: Faber 10/34 (5y), Macro 4/34, CAPE 15/34.
 
 #### 5-year horizon
 
-| Strategy | BAA weight | Switches | Excess (pp/yr) | Info ratio | Precision >1pp |
-|---|---|---|---|---|---|
-| **Rule 2 only — Macro** | 11.8% | 4 | **+1.08** | 0.35 | **1.00** |
-| **Majority — 2+ fire** | 17.6% | 6 | **+0.94** | 0.27 | **0.83** |
-| Rule 3 only — CAPE | 44.1% | 15 | +0.56 | 0.10 | 0.60 |
-| AND — all 3 fire | 5.9% | 2 | +0.47 | 0.24 | 1.00 |
-| Count scaled — n/3 | 28.4% | 21 | +0.39 | 0.12 | 0.43 |
-| Always SPY | 0% | 0 | 0.00 | — | — |
-| OR — any fires | 61.8% | 21 | -0.26 | -0.04 | 0.43 |
-| Rule 1 only — Faber | 29.4% | 10 | -0.48 | -0.14 | 0.30 |
+| Strategy | BAA weight | Switches | Excess (pp/yr) | Info ratio | Precision >1pp | Raw p |
+|---|---|---|---|---|---|---|
+| Rule 2 only — Macro | 11.8% | 4 | +1.13 | 0.35 | 1.00 | 0.025 |
+| Majority — 2+ fire | 17.6% | 6 | +0.89 | 0.23 | 0.83 | 0.071 |
+| AND — all 3 fire | 5.9% | 2 | +0.48 | 0.24 | 1.00 | 0.110 |
+| Count scaled — n/3 | 28.4% | 21 | +0.30 | 0.08 | 0.38 | 0.303 |
+| Always SPY | 0% | 0 | 0.00 | — | — | — |
+| Rule 3 only — CAPE | 44.1% | 15 | -0.03 | -0.01 | 0.60 | 0.531 |
+| Rule 1 only — Faber | 29.4% | 10 | -0.70 | -0.18 | 0.30 | 0.858 |
+| OR — any fires | 61.8% | 21 | -0.98 | -0.15 | 0.43 | 0.813 |
 
 #### 10-year horizon
 
-| Strategy | BAA weight | Switches | Excess (pp/yr) | Info ratio | Precision >1pp |
-|---|---|---|---|---|---|
-| **Rule 3 only — CAPE** | 33.3% | 8 | **+1.76** | 0.51 | **0.875** |
-| **Majority — 2+ fire** | 20.8% | 5 | **+1.52** | 0.44 | **0.80** |
-| Rule 2 only — Macro | 16.7% | 4 | +1.23 | 0.37 | 0.75 |
-| OR — any fires | 50.0% | 12 | +1.10 | 0.25 | 0.67 |
-| Count scaled — n/3 | 26.4% | 12 | +0.99 | 0.36 | 0.67 |
-| AND — all 3 fire | 8.3% | 2 | +0.37 | 0.22 | 0.50 |
-| Always SPY | 0% | 0 | 0.00 | — | — |
-| Rule 1 only — Faber | 29.2% | 7 | -0.003 | -0.001 | 0.43 |
+| Strategy | BAA weight | Switches | Excess (pp/yr) | Info ratio | Precision >1pp | Raw p |
+|---|---|---|---|---|---|---|
+| Rule 3 only — CAPE | 33.3% | 8 | +1.23 | 0.42 | 0.62 | 0.037 |
+| Majority — 2+ fire | 20.8% | 5 | +1.18 | 0.41 | 0.80 | 0.039 |
+| Rule 2 only — Macro | 16.7% | 4 | +0.94 | 0.35 | 0.75 | 0.062 |
+| Count scaled — n/3 | 26.4% | 12 | +0.70 | 0.28 | 0.33 | 0.109 |
+| AND — all 3 fire | 8.3% | 2 | +0.24 | 0.17 | 0.50 | 0.261 |
+| OR — any fires | 50.0% | 12 | +0.23 | 0.05 | 0.50 | 0.409 |
+| Always SPY | 0% | 0 | 0.00 | — | — | — |
+| Rule 1 only — Faber | 29.2% | 7 | -0.52 | -0.14 | 0.43 | 0.776 |
+
+Raw p ignores that Rules 2 and 3 were picked from 17,664 rules on the same data.
 
 #### Signal co-occurrence (5y, 34 folds)
 
@@ -286,87 +286,48 @@ Signal firing counts: Faber 10/34 (5y), Macro 4/34, CAPE 15/34.
 - **AND** fires only twice, leaving most opportunities on the table.
 - **Majority (2+)** lies between them: 6 switches at 5y with 83% precision, 5 switches
   at 10y with 80% precision.
-- At 10y Majority earned +1.52 pp/yr with 80% precision, versus +1.76 and 87.5% for CAPE
-  alone. Neither predictive reliability nor a benefit from combining signals has been
+- At 10y Majority earned +1.18 pp/yr with 80% precision, versus +1.23 and 62.5% for CAPE
+  alone. At 5y the CAPE rule alone lost 0.03 pp/yr. Neither predictive reliability nor a benefit from combining signals has been
   established.
 
 ---
 
-## 7. Current Signal State (as of June 2026)
+## 7. Signal State for 2026
 
-Data last available: SPX May 2026, CPI March 2026, Unemployment April 2026.
-
-| Signal | Current value | Threshold | Fires? |
-|---|---|---|---|
-| Rule 1 — Faber (SPX vs 10m SMA) | 7,365 vs SMA ~6,860 | SPX < SMA | **NO** |
-| Rule 2 — lag1_cpi_yoy | 3.29% | < Q20 = 1.68% | **NO** — 2x threshold |
-| Rule 2 — lag1_unrate | 4.3% | < Q20 = 4.6% | YES |
-| **Rule 2 — Goldilocks (both)** | — | both conditions | **DOES NOT FIRE** |
-| Rule 3 — CAPE | 41.8 | > Q60 = 22.2 | **YES** — top 5% of history |
-| Rule 3 — lag1_unrate | 4.3% | < Q40 = 5.4% | **YES** |
-| **Rule 3 — CAPE overvaluation (both)** | — | both conditions | **FIRES** |
-| **n_firing** | 1 of 3 | — | Rule 3 only |
-
-### What each strategy's rule would hold (not a recommendation)
-
-| Strategy | Current allocation |
-|---|---|
-| Rule 3 only — CAPE | **100% BAA** |
-| OR — any fires | **100% BAA** |
-| Count scaled | **33% BAA / 67% SPY** |
-| Majority — 2+ fire | **HOLD SPY** (only 1 rule fires) |
-| AND — all 3 fire | **HOLD SPY** |
-| Rule 2 only — Macro | **HOLD SPY** |
-| Rule 1 only — Faber | **HOLD SPY** |
-
-### Summary by horizon (what the rules say, not investment advice)
-
-- **5-year rule:** Holds SPY. The best 5y rule (Goldilocks macro) does not
-  fire — CPI at 3.29% is nearly double the Q20 threshold of 1.68%.
-
-- **10-year CAPE rule or OR strategy:** Holds BAA. CAPE at 41.8
-  (historically extreme) combined with tight labor market fires the top 10y rule.
-  All CAPE threshold variants (Q60/Q70/Q80) fire simultaneously.
-
-- **Majority ensemble:** Holds SPY until a second rule confirms.
-  Currently only CAPE fires — no technical or macro confirmation.
-
-**Caveat:** CPI for April–May 2026 is missing from the dataset. If inflation has
-dropped substantially, the 5y picture could shift.
+For 2026 allocations, the December 2025 signals use December 2024 inflation (2.87%) and
+unemployment (4.1%), CAPE of 39.84 and SPX of 6,845.50 versus its 10-month average of 6,332.
+Only the CAPE rule fires. Majority therefore holds stocks. This describes the rules and is
+not investment advice.
 
 ---
 
 ## 8. Key Findings and Lessons
 
-1. **Simple exhaustive search beats complex models on small annual data.** With
-   ~55 training observations, RuleFit produced near-constant predictions and
-   large negative excess. Interpretable rule learners require more data.
+1. **RuleFit was not competitive in the first version.** It produced near-constant
+   predictions from the small annual training sets (20 to 53 observations at 5y, 20 to 43
+   at 10y). It was not rerun.
 
-2. **The best rules are macro-valuation hybrids, not pure technicals.** The top
-   5y rule combines inflation and unemployment. The top 10y rule combines CAPE
-   and unemployment. Pure technical signals (Faber) produce negative or near-zero
-   long-horizon excess.
+2. **The best annual rules use inflation and unemployment.** That holds at both
+   horizons. The pure technical signal (Faber) has negative excess at 5y and 10y.
 
 3. **Faber's edge is risk-adjusted, not return-based.** At monthly frequency:
-   Sharpe 0.78 vs 0.54, max DD -23.7% vs -52.6%. At 5y/10y forward returns: adds
-   no excess. Whether it helps as a confirming signal has not been established.
+   CAGR divided by volatility 0.99 vs 0.74, max DD -23.5% vs -51.0%, with a slightly
+   lower return. At 5y/10y forward returns: adds no excess. Whether it helps as a confirming signal has not been established.
 
 4. **The Goldilocks rule fires rarely.** Four switches in 34+ years, all four ahead by
-   >1pp/yr. Four cases are too few to support a conclusion, and no rule passes the
+   >1pp/yr at 5y. Four cases are too few to support a conclusion, and no rule passes the
    multiple-testing correction.
 
-5. **High CAPE gave the best annual 10y result.** The CAPE >Q60 + low
-   unemployment rule fires 8 times in 24 folds with 87.5% precision and +1.76pp
-   excess. Multiple CAPE threshold variants (Q60/Q70/Q80) produce identical results
+5. **The CAPE rule had a positive excess at one horizon only.** CAPE >Q60 + low unemployment fires 8
+   times in 24 folds at 10y with 62.5% precision and +1.23pp excess, and loses 0.03pp
+   at 5y. Multiple CAPE threshold variants (Q60/Q70/Q80) produce identical results
    because they switch in the same folds. Eight switches do not establish that the signal
    is reliable.
 
-6. **Majority voting did not improve on the best single rule at 10y.** It earned +1.52pp
-   with 80% precision, versus +1.76pp and 87.5% for the CAPE rule alone.
+6. **Majority voting did not improve on the best single rule at 10y.** It earned +1.18pp
+   with 80% precision, versus +1.23pp and 62.5% for the CAPE rule alone.
 
-7. **Confidence scaling adds no value.** The macro rule fires rarely but very
-   strongly — there is no gradient to scale. Binary all-or-nothing outperforms
-   continuous allocation.
+7. **Confidence scaling** did not help in the first version. It was not rerun.
 
 8. **Data snooping is the primary risk.** White's Reality Check, Hansen's SPA and the
    Holm correction have since been run. No rule passes, so the best rules may be
@@ -378,21 +339,14 @@ dropped substantially, the 5y picture could shift.
 
 ### RuleFit
 
-`imodels.RuleFitRegressor` inside the same purged walk-forward folds.
-At 5y: mean excess -1.4pp to -1.8pp, switching 16–23 out of 34 folds.
-At 10y: BAA showed +0.34pp but only by switching 23 of 24 folds (essentially
-always in BAA). The ~55 training observations are too few for tree-based rule
-learning to produce selective rules.
-
-**Lesson:** Tree-based learners need far more observations than a 60-row annual
-dataset. Better suited to monthly or weekly data.
+`imodels.RuleFitRegressor` inside the same purged walk-forward folds. In the first version it
+switched either too often or almost always, and the annual training sets were small for it. It has not been tested with total returns.
 
 ### Confidence-scaled allocation (Option 3)
 
-Scaling BAA allocation by how far the indicator exceeds its threshold (percentile
-rank distance) underperformed binary allocation at both horizons. The macro rule
-is binary in practice — it fires rarely and very strongly. Continuous scaling adds
-noise without improving precision.
+Scaling the BAA allocation by how far the indicator exceeds its threshold (percentile rank
+distance) did not improve on binary allocation in the first version. It has not been tested
+with total returns.
 
 ---
 
@@ -400,13 +354,15 @@ noise without improving precision.
 
 ```
 src/
+  forward_returns.py        Total returns of stocks and bonds, used by every step.
+  check_return_assumptions.py  First version's returns compared with total returns.
   rule_data_utils.py        Shared constants, feature engineering, walk-forward
                              fold generator, data loaders (annual + monthly),
-                             markdown table helper.
+                             Excel writer.
   build_annual_data.py      Converts all_data.xlsx (monthly) to all_data_annual.xlsx
-                             (annual, last December snapshot).
+                             (annual, last month of each year).
   annual_rule_deep_dive.py  Exhaustive rule mining: 17,664 rules per horizon,
-                             purged walk-forward, markdown + CSV outputs.
+                             purged walk-forward, CSV + Excel outputs.
                              --save-fold-matrix: saves (n_rules x n_folds) excess
                              matrix .npz for use by multiple_testing.py.
   faber_baseline.py         Faber (2007) TAA baseline: monthly native strategy
@@ -419,28 +375,24 @@ src/
                              Per-rule bootstrap p-values with Holm correction.
                              Accepts any fold matrix .npz (annual or monthly).
   monthly_rule_sweep.py     501,504-rule sweep run on monthly observations
-                             (~756 rows). Supports 1y, 5y, 10y horizons.
-                             1y returns computed from SPX price + CPI level.
-                             5y/10y use pre-computed columns from all_data.xlsx.
+                             (773 rows). Supports 1y, 5y, 10y horizons.
+                             Total returns come from forward_returns.py.
                              --save-fold-matrix: saves monthly fold matrices for
                              multiple_testing.py.
 
 results/
-  combined_signals_report.md              THREE-RULE ENSEMBLE RESULTS (primary)
+  combined_signals_summary.csv            Ensemble results
   combined_signals_detail.csv             Fold-level signal state
-  annual_rule_deep_dive_report.md         Top annual rules, cross-horizon robust
+  annual_rule_deep_dive.xlsx              Top annual rules
   annual_rule_deep_dive_baselines.csv
   annual_rule_deep_dive_robust_rules.csv
-  faber_baseline_report.md                Faber monthly performance metrics
-  faber_monthly_metrics.csv
+  faber_monthly_metrics.csv               Faber monthly performance metrics
+  faber_annual_comparison.csv
   fold_excess_matrix_5y.npz               Annual fold matrix for multiple testing
   fold_excess_matrix_10y.npz
-  multiple_testing_report_5y.md           White RC + SPA results (annual 5y)
-  multiple_testing_report_10y.md          White RC + SPA results (annual 10y)
-  multiple_testing_top_rules_5y.csv
-  multiple_testing_top_rules_10y.csv
-  monthly_rule_sweep_report.md            Monthly sweep top rules
-  monthly_rule_sweep_top_rules.csv
+  multiple_testing_global_monthly_*.csv   White RC + SPA results
+  multiple_testing_top_rules_monthly_*.csv  Top rules with raw and Holm-adjusted p-values
+  monthly_rule_sweep_top_rules.csv        Monthly sweep top rules
   monthly_rule_sweep_robust.csv
   monthly_fold_excess_matrix_1y.npz       Monthly fold matrices for multiple testing
   monthly_fold_excess_matrix_5y.npz
@@ -483,41 +435,44 @@ python src/multiple_testing.py --fold-matrix-path results/monthly_fold_excess_ma
 
 1. **Multiple-testing correction. DONE.**
    `src/multiple_testing.py` implements White's Reality Check and Hansen's SPA test.
-   Annual results (34/24 folds): 5y RC p=0.89 (no global significance),
-   10y RC p=0.30 / SPA p=0.10. The limited number of overlapping annual
+   Annual results (34/24 folds): 5y RC p=0.95 / SPA p=0.40,
+   10y RC p=0.84 / SPA p=0.21. The limited number of overlapping annual
    observations may restrict statistical power. The results do not establish why the tests
    failed to reject the null.
-   Monthly results (630/510 folds) provide more power; see reports in results/.
+   These tests resample single folds although their labels overlap. The monthly tests
+   below use blocks as long as the horizon.
 
 2. **Transaction costs. DONE.**
-   `combined_rules.py` now reports `net_excess_10bp` (deducts 10 bp round-trip per
-   switch, spread over the holding period). With 4–8 switches over 34 years the
-   impact is < 0.03 pp/yr — confirms negligible effect.
+   `combined_rules.py` now reports `net_excess_10bp`. It assumes a 10 bp round trip on the
+   amount allocated to bonds, spread over the holding period. The estimated impact is below
+   0.03 pp/yr for every ensemble strategy.
 
 3. **Bootstrap CIs. DONE.**
    `combined_rules.py` now reports 95% bootstrap CI (`ci_95`) and one-sided
    bootstrap p-value (`p_boot`) for each strategy. Key results:
-   - 10y CAPE rule: CI [0.55, 3.15], p=0.008 before any correction for the search that picked the rule.
-   - 5y Macro rule: CI [0.21, 2.24], p=0.030 before correction, with only 4 switches.
-   - 5y Majority: CI [-0.12, 2.11], p=0.062 before correction.
+   - 10y CAPE rule: CI [0.21, 2.57], p=0.037 before any correction for the search that picked the rule.
+   - 5y Macro rule: CI [0.22, 2.25], p=0.025 before correction, with only 4 switches.
+   - 5y Majority: CI [-0.43, 2.25], p=0.071 before correction.
 
 4. **Monthly frequency rule sweep. DONE.**
    `src/monthly_rule_sweep.py` evaluates 501,504 candidate rules per horizon on monthly
-   data (1y, 5y, 10y; 726/630/510 OOS folds), retaining 300,264 to 362,148 for multiple
+   data (1y, 5y, 10y; 726/630/510 OOS folds), retaining 300,264 to 361,732 for multiple
    testing after the minimum-switch filter.
    **New 1y finding:** Best rule = BAA when yield curve slope > Q70 AND slope
-   deviation > Q60 (+1.27 pp/yr, 224/726 switches = 31%).
-   **New 5y finding:** Best rule = BAA when BAA yield > Q60 (+1.43 pp/yr, 276/630).
-   All 276 are consecutive months, September 1968 to August 1991, so this is one bet.
-   **10y monthly confirmation:** Low unemployment still dominates — lag1_unrate < Q20
-   gives +0.90pp, 95% precision (82/510 switches).
+   deviation > Q60 (+1.07 pp/yr, 224/726 switches = 31%).
+   **New 5y finding:** Best rule = BAA when CAPE minus its 5y average > Q80, DGS10
+   minus its 5y average < Q40 and lag1_unrate < Q30 (+0.48 pp/yr, 35/630). All 35 months
+   lie between 1996 and 2000.
+   **New 10y finding:** Best rule = BAA when lag1_cpi_yoy < Q40 AND lag1_unrate < Q20
+   (+0.62 pp/yr, 75% precision, 61/510). Four variants with a third condition tie with it.
+   The months fall in 1997–2001 and 2006–2007.
 
    **Monthly multiple testing (block bootstrap, B=2000):**
-   - 1y (block_size=12): RC p=0.860, SPA p=0.506. Best rule p_raw=0.043. Holm = 1.0.
-   - 5y (block_size=60): RC p=0.496, SPA p=0.263. Best rule p_raw=0.036. Holm = 1.0.
-   - 10y (block_size=120): RC p=0.630, SPA p=0.266. Best rule p_raw=0.075. Holm = 1.0.
+   - 1y (block_size=12): RC p=0.951, SPA p=0.600. Best rule p_raw=0.069. Holm = 1.0.
+   - 5y (block_size=60): RC p=0.989, SPA p=0.687. Best rule p_raw=0.111. Holm = 1.0.
+   - 10y (block_size=120): RC p=0.927, SPA p=0.269. Best rule p_raw=0.146. Holm = 1.0.
    No rule survives Holm correction. Block bootstrap accounts for label autocorrelation
-   (effective ~10–20 independent periods after blocking). Top rules have p_raw 0.03–0.08,
+   (the effective number of independent periods is uncertain). The best rules have p_raw 0.07–0.15,
    which is no evidence of skill after a search of this size.
 
 ### Remaining high priority

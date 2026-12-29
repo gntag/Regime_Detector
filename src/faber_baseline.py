@@ -4,8 +4,9 @@ Faber (2007) Tactical Asset Allocation baseline.
 Two evaluation modes are produced:
 
 1. Monthly (native): 10-month SMA on SPX price. Hold SPY when price >
-   SMA; otherwise hold the 1-year Treasury (DGS1/12 per month). Reports
-   CAGR, annualised volatility, Sharpe ratio, max drawdown, and turnover.
+   SMA; otherwise hold the 1-year Treasury (DGS1). Total returns. Reports
+   CAGR, annualised volatility, CAGR / volatility (column "sharpe"), max
+   drawdown, and turnover.
 
 2. Annual (framework-compatible): At each December observation, check
    whether SPX > 10-month SMA. Use the same purged walk-forward folds and
@@ -28,12 +29,14 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from forward_returns import monthly_total_returns
 from rule_data_utils import (
     DEFAULT_DATA_PATH,
     DEFAULT_OUTPUT_DIR,
     MIN_TRAIN_OBS,
     SHEET_NAME,
     horizon_config,
+    label_ends,
     load_annual_data,
     walk_forward_folds,
     write_excel,
@@ -76,9 +79,8 @@ def monthly_strategy(monthly: pd.DataFrame) -> pd.DataFrame:
     # 1=equity, 0=bonds; NaN until SMA is defined
     signal = (monthly["spx"] > sma).where(sma.notna()).astype(float)
 
-    spx_return = monthly["spx"].pct_change()
-    # DGS1 is an annualised yield in percent; convert to a monthly return
-    bond_return = monthly[BOND_PROXY] / 100 / 12
+    returns = monthly_total_returns(monthly)
+    spx_return, bond_return = returns["spx"], returns[BOND_PROXY]
 
     # Signal at t -> return in t+1
     signal_lag = signal.shift(1)
@@ -172,7 +174,7 @@ def build_faber_target_frame(annual_df: pd.DataFrame, years: int) -> pd.DataFram
     config = horizon_config(years)
     cols = [config.spx_return_col] + [f"{a}_real_{years}y" for a in ALT_ASSETS]
     target = annual_df[cols].dropna().copy()
-    target["label_end"] = target.index + pd.DateOffset(years=years)
+    target["label_end"] = label_ends(target.index, years)
     return target
 
 

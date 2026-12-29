@@ -6,8 +6,8 @@ Two-panel plot:
 
   Plot 2 — Cumulative returns
     $1 growth from Jan 1983: Buy-and-hold SPY vs three model strategies.
-    SPY return  = price change + 2% annual dividend.
-    BAA return  = yield/12 + duration x price-from-yield-change (D = 7yr).
+    SPY return  = price change + dividends.
+    BAA return  = previous yield/12 - 7 x yield change.
 
 Signal computation:
   At each December year T, compute rule signals using all annual data 1962..T
@@ -16,9 +16,9 @@ Signal computation:
   Simulation therefore starts Jan 1983.
 
 Regions:
-  In-sample  : 1983-1987  (rules selected based on OOS performance — look-ahead)
-  OOS        : 1988-2020  (purged walk-forward evaluation period)
-  Extended   : 2021-2026  (signals computed from actual data, no forward returns yet)
+  Before search folds : 1983-1987
+  Search folds        : 1988-2020  (the rules were selected on this period)
+  After search folds  : 2021-2026
 
 Run from the repository root:
     python src/plot_returns.py
@@ -35,13 +35,12 @@ import matplotlib.ticker as mticker
 import numpy as np
 import pandas as pd
 
+from forward_returns import monthly_total_returns
+
 ROOT         = Path(__file__).resolve().parents[1]
 MONTHLY_PATH = ROOT / "all_data.xlsx"
 OUT_ALLOC    = ROOT / "results" / "plot_allocation.png"
 OUT_RETURNS  = ROOT / "results" / "plot_returns.png"
-
-BOND_DURATION    = 7.0   # modified duration for BAA corporates (years)
-DIV_YIELD_ANNUAL = 0.02  # approximate S&P 500 dividend yield
 
 C_SPY      = "#1f2b3e"
 C_MAJORITY = "#f28e2b"
@@ -133,14 +132,11 @@ def load_monthly() -> pd.DataFrame:
 
 def monthly_returns(monthly: pd.DataFrame) -> tuple[pd.Series, pd.Series]:
     """
-    SPY  : price change + constant 2%/yr dividend.
-    BAA  : monthly coupon (yield/12) + capital gain from yield shift (duration proxy).
+    SPY  : price change + dividends.
+    BAA  : yield/12 + price change from the yield shift (duration proxy).
     """
-    spy_ret = monthly["spx"].pct_change() + DIV_YIELD_ANNUAL / 12
-    baa_coupon = monthly["baa"] / 12 / 100
-    baa_cap    = -BOND_DURATION * monthly["baa"].diff() / 100
-    baa_ret    = baa_coupon + baa_cap
-    return spy_ret, baa_ret
+    returns = monthly_total_returns(monthly)
+    return returns["spx"], returns["baa"]
 
 
 # ---------------------------------------------------------------------------
@@ -159,9 +155,6 @@ def simulate(
         w = weights.get(d, 0.0)
         s = spy_ret.get(d, np.nan)
         b = baa_ret.get(d, np.nan)
-        if pd.isna(s) or pd.isna(b):
-            vals.append(wealth)
-            continue
         wealth *= 1 + (1 - w) * s + w * b
         vals.append(wealth)
     return pd.Series(vals, index=index)
@@ -170,8 +163,8 @@ def simulate(
 def summary_stats(series: pd.Series) -> tuple[float, float, float]:
     """Returns (CAGR %, max drawdown %, final value)."""
     n_years = len(series) / 12
-    cagr    = (series.iloc[-1] / series.iloc[0]) ** (1 / n_years) - 1
-    running_max = series.cummax()
+    cagr    = series.iloc[-1] ** (1 / n_years) - 1   # every series starts from $1
+    running_max = series.cummax().clip(lower=1.0)
     max_dd  = ((series - running_max) / running_max).min()
     return cagr * 100, max_dd * 100, series.iloc[-1]
 
@@ -184,14 +177,14 @@ def annotate_regions(ax: plt.Axes, y_text_frac: float = 0.05) -> None:
     ylim = ax.get_ylim()
     y_text = ylim[0] + (ylim[1] - ylim[0]) * y_text_frac
     ax.axvspan(pd.Timestamp("1983-01-01"), OOS_START,
-               color="#dddddd", alpha=0.35, zorder=0, label="In-sample")
+               color="#dddddd", alpha=0.35, zorder=0, label="Before search folds")
     ax.axvline(OOS_START, color="grey", lw=0.9, ls="--")
     ax.axvline(OOS_END,   color="grey", lw=0.9, ls="--")
-    ax.text(pd.Timestamp("1983-09-01"), y_text, "in-sample",
+    ax.text(pd.Timestamp("1983-09-01"), y_text, "before search folds",
             fontsize=7, color="grey", va="bottom")
-    ax.text(OOS_START + pd.Timedelta(days=60), y_text, "OOS",
+    ax.text(OOS_START + pd.Timedelta(days=60), y_text, "search folds",
             fontsize=7, color="grey", va="bottom")
-    ax.text(OOS_END + pd.Timedelta(days=60), y_text, "extended",
+    ax.text(OOS_END + pd.Timedelta(days=60), y_text, "after search folds",
             fontsize=7, color="grey", va="bottom")
 
 
@@ -262,11 +255,11 @@ def plot_allocation(monthly: pd.DataFrame, signals: pd.DataFrame) -> None:
     ax_spx.axvspan(pd.Timestamp("1983-01-01"), OOS_START,
                    color="#dddddd", alpha=0.30, zorder=0)
     ax_spx.text(pd.Timestamp("1983-09-01"), spx.dropna().min() * 1.5,
-                "in-sample", fontsize=7, color="grey")
+                "before search folds", fontsize=7, color="grey")
     ax_spx.text(OOS_START + pd.Timedelta(days=60), spx.dropna().min() * 1.5,
-                "OOS", fontsize=7, color="grey")
+                "search folds", fontsize=7, color="grey")
     ax_spx.text(OOS_END + pd.Timedelta(days=60), spx.dropna().min() * 1.5,
-                "extended", fontsize=7, color="grey")
+                "after search folds", fontsize=7, color="grey")
 
     # Allocation strips
     n_strats = len(strategies)
@@ -325,9 +318,8 @@ def plot_allocation(monthly: pd.DataFrame, signals: pd.DataFrame) -> None:
 
 def plot_returns(monthly: pd.DataFrame, signals: pd.DataFrame) -> None:
     sim_start = pd.Timestamp("1983-01-31")
-    idx = monthly.index[monthly.index >= sim_start]
-
     spy_ret, baa_ret = monthly_returns(monthly)
+    idx = monthly.index[(monthly.index >= sim_start) & spy_ret.notna() & baa_ret.notna()]
 
     strategies = {
         "Buy & Hold SPY":      (None,         C_SPY),
@@ -385,11 +377,11 @@ def plot_returns(monthly: pd.DataFrame, signals: pd.DataFrame) -> None:
     ax.axvline(OOS_END,   color="grey", lw=0.9, ls="--")
     ylim = ax.get_ylim()
     y_text = ylim[0] + (ylim[1] - ylim[0]) * 0.03
-    ax.text(pd.Timestamp("1983-09-01"), y_text, "in-sample",
+    ax.text(pd.Timestamp("1983-09-01"), y_text, "before search folds",
             fontsize=7, color="grey", va="bottom")
-    ax.text(OOS_START + pd.Timedelta(days=60), y_text, "OOS",
+    ax.text(OOS_START + pd.Timedelta(days=60), y_text, "search folds",
             fontsize=7, color="grey", va="bottom")
-    ax.text(OOS_END + pd.Timedelta(days=60), y_text, "extended",
+    ax.text(OOS_END + pd.Timedelta(days=60), y_text, "after search folds",
             fontsize=7, color="grey", va="bottom")
 
     ax.set_ylabel("Portfolio value ($1 invested Jan 1983)", fontsize=9)
@@ -402,10 +394,10 @@ def plot_returns(monthly: pd.DataFrame, signals: pd.DataFrame) -> None:
 
     fig.text(
         0.99, 0.01,
-        "SPY = price return + 2% dividend.  "
-        "BAA = yield/12 + duration x yield-change (D=7yr).  "
+        "SPY = price return + dividends.  "
+        "BAA = previous yield/12 - 7 x yield change.  "
         "Signal at Dec T drives allocation Jan-Dec T+1.  "
-        "Signals computed with expanding window (no label purging).",
+        "Nominal returns. Historical illustration: expanding thresholds without purging, rules selected on this history.",
         ha="right", fontsize=7, color="grey",
     )
     fig.tight_layout(rect=[0, 0.03, 1, 0.97])
